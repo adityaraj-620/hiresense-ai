@@ -19,8 +19,6 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function SignupPage() {
   const [role, setRole] = useState<'HR' | 'Candidate'>('Candidate');
@@ -64,14 +62,7 @@ export default function SignupPage() {
         updatedAt: new Date().toISOString(),
       };
 
-      setDoc(userDocRef, userData).catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: userDocRef.path,
-          operation: 'create',
-          requestResourceData: userData
-        }));
-      });
-
+      await setDoc(userDocRef, userData);
       toast({ title: "Account created!", description: `Welcome to HireSense AI, ${firstName}!` });
       router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
     } catch (error: any) {
@@ -121,10 +112,17 @@ export default function SignupPage() {
     } catch (error: any) {
       console.error(error);
       let message = error.message || "Social sign-up failed.";
+      
+      // Handle the specific "operation-not-allowed" error with clear instructions
       if (error.code === 'auth/operation-not-allowed') {
-        message = "This sign-in method is not enabled in the Firebase Console. Please enable Google or GitHub in Authentication > Sign-in method.";
+        message = "This sign-in method (Google/GitHub) is not enabled. To fix this, please go to your Firebase Console > Authentication > Sign-in method and enable the provider.";
       }
-      toast({ variant: "destructive", title: "Auth Error", description: message });
+      
+      toast({ 
+        variant: "destructive", 
+        title: "Authentication Failed", 
+        description: message 
+      });
       setIsLoading(false);
     }
   };
@@ -139,7 +137,7 @@ export default function SignupPage() {
         Back to home
       </Link>
 
-      <Card className="w-full max-lg glass border-white/10 shadow-2xl">
+      <Card className="w-full max-w-lg glass border-white/10 shadow-2xl">
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-4">
             <div className="p-3 rounded-2xl bg-gradient-to-br from-primary to-accent">

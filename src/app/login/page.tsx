@@ -112,10 +112,17 @@ export default function LoginPage() {
     } catch (error: any) {
       console.error(error);
       let message = error.message || "Failed to sign in.";
+      
+      // Handle the specific "operation-not-allowed" error with clear instructions
       if (error.code === 'auth/operation-not-allowed') {
-        message = "This sign-in method is not enabled in the Firebase Console. Please go to Authentication > Sign-in method and enable Google or GitHub.";
+        message = "This sign-in method (Google/GitHub) is not enabled. To fix this, please go to your Firebase Console > Authentication > Sign-in method and enable the provider.";
       }
-      toast({ variant: "destructive", title: "Authentication Failed", description: message });
+      
+      toast({ 
+        variant: "destructive", 
+        title: "Authentication Failed", 
+        description: message 
+      });
       setIsLoading(false);
     }
   };
@@ -130,7 +137,7 @@ export default function LoginPage() {
         Back to home
       </Link>
 
-      <Card className="w-full max-w-md glass border-white/10 shadow-2xl">
+      <Card className="w-full max-md glass border-white/10 shadow-2xl">
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-4">
             <div className="p-3 rounded-2xl bg-gradient-to-br from-primary to-accent">
