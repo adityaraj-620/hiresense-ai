@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/ai-hiring-recommendation-with-reasoning.ts';
+import '@/ai/flows/automated-resume-parsing.ts';
+import '@/ai/flows/code-analysis-and-feedback-flow.ts';
