@@ -10,8 +10,14 @@ import { BrainCircuit, ArrowLeft, User, Building2, Loader2 } from 'lucide-react'
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { 
+  createUserWithEmailAndPassword, 
+  GoogleAuthProvider, 
+  GithubAuthProvider, 
+  signInWithPopup,
+  type AuthProvider
+} from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -59,7 +65,6 @@ export default function SignupPage() {
         updatedAt: new Date().toISOString(),
       };
 
-      // Background write operation
       setDoc(userDocRef, userData).catch((e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userDocRef.path,
@@ -74,9 +79,53 @@ export default function SignupPage() {
       console.error(error);
       let message = "Signup failed. Please try again.";
       if (error.code === 'auth/email-already-in-use') {
-        message = "This email is already associated with an account. Each user can only have one role.";
+        message = "This email is already associated with an account.";
       }
       toast({ variant: "destructive", title: "Signup Failed", description: message });
+      setIsLoading(false);
+    }
+  };
+
+  const handleSocialSignup = async (provider: AuthProvider) => {
+    setIsLoading(true);
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userDocRef);
+
+      if (userSnap.exists()) {
+        const userData = userSnap.data();
+        const existingRole = userData.role;
+        toast({ 
+          title: "Account exists", 
+          description: `You already have a ${existingRole} account. Redirecting you...` 
+        });
+        router.push(existingRole === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+      } else {
+        const nameParts = user.displayName?.split(' ') || ['User', ''];
+        const userData = {
+          id: user.uid,
+          email: user.email,
+          role,
+          firstName: nameParts[0],
+          lastName: nameParts.slice(1).join(' ') || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        await setDoc(userDocRef, userData);
+        toast({ title: "Success", description: `Account created as ${role}.` });
+        router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+      }
+    } catch (error: any) {
+      console.error(error);
+      let message = error.message || "Social sign-up failed.";
+      if (error.code === 'auth/operation-not-allowed') {
+        message = "This sign-in method is not enabled in the Firebase Console.";
+      }
+      toast({ variant: "destructive", title: "Auth Error", description: message });
       setIsLoading(false);
     }
   };
@@ -170,6 +219,34 @@ export default function SignupPage() {
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             Create Account as {role}
           </Button>
+
+          <div className="relative w-full py-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-white/10" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or sign up with</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 w-full">
+            <Button 
+              disabled={isLoading}
+              variant="outline" 
+              className="border-white/10 hover:bg-white/5 h-10"
+              onClick={() => handleSocialSignup(new GoogleAuthProvider())}
+            >
+              Google
+            </Button>
+            <Button 
+              disabled={isLoading}
+              variant="outline" 
+              className="border-white/10 hover:bg-white/5 h-10"
+              onClick={() => handleSocialSignup(new GithubAuthProvider())}
+            >
+              GitHub
+            </Button>
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-white/5 pt-6">
           <p className="text-sm text-muted-foreground">

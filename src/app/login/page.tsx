@@ -113,7 +113,11 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error(error);
-      toast({ variant: "destructive", title: "Authentication Failed", description: error.message || "Failed to sign in." });
+      let message = error.message || "Failed to sign in.";
+      if (error.code === 'auth/operation-not-allowed') {
+        message = "This sign-in method is not enabled in the Firebase Console. Please contact the administrator.";
+      }
+      toast({ variant: "destructive", title: "Authentication Failed", description: message });
       setIsLoading(false);
     }
   };

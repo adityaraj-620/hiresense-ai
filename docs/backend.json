@@ -31,6 +31,10 @@
           "type": "string",
           "description": "The last name of the user."
         },
+        "company": {
+          "type": "string",
+          "description": "The company name, applicable for HR users."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the user account was created.",
@@ -110,54 +114,44 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "CandidateProfile",
       "type": "object",
-      "description": "Stores detailed profile information for a candidate user, populated by candidate input and AI resume parsing.",
+      "description": "Stores detailed profile information for a candidate user.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the CandidateProfile entity."
+          "type": "string"
         },
         "userId": {
-          "type": "string",
-          "description": "Reference to the associated User entity."
+          "type": "string"
         },
         "firstName": {
-          "type": "string",
-          "description": "The first name of the candidate."
+          "type": "string"
         },
         "lastName": {
-          "type": "string",
-          "description": "The last name of the candidate."
+          "type": "string"
         },
         "resumeUrl": {
           "type": "string",
-          "description": "URL to the candidate's uploaded resume.",
           "format": "uri"
         },
         "skills": {
           "type": "array",
-          "description": "A list of skills possessed by the candidate, extracted from resume or manually input.",
           "items": {
             "type": "string"
           }
         },
         "linkedInUrl": {
           "type": "string",
-          "description": "URL to the candidate's LinkedIn profile.",
           "format": "uri"
         },
         "gitHubUrl": {
           "type": "string",
-          "description": "URL to the candidate's GitHub profile.",
           "format": "uri"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the candidate profile was created.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp when the candidate profile was last updated.",
           "format": "date-time"
         }
       },
@@ -169,325 +163,14 @@
         "createdAt",
         "updatedAt"
       ]
-    },
-    "ExperienceEntry": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ExperienceEntry",
-      "type": "object",
-      "description": "Represents a single work experience entry for a candidate.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "candidateProfileId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "company": {
-          "type": "string"
-        },
-        "location": {
-          "type": "string"
-        },
-        "startDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "endDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "description": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "candidateProfileId",
-        "title",
-        "company",
-        "startDate",
-        "description",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "EducationEntry": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "EducationEntry",
-      "type": "object",
-      "description": "Represents a single educational attainment for a candidate.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "candidateProfileId": {
-          "type": "string"
-        },
-        "institution": {
-          "type": "string"
-        },
-        "degree": {
-          "type": "string"
-        },
-        "fieldOfStudy": {
-          "type": "string"
-        },
-        "startDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "endDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "description": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "candidateProfileId",
-        "institution",
-        "degree",
-        "fieldOfStudy",
-        "startDate",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "Interview": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Interview",
-      "type": "object",
-      "description": "Represents a specific interview instance scheduled for a candidate for a particular job role.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "hrId": {
-          "type": "string"
-        },
-        "candidateProfileId": {
-          "type": "string"
-        },
-        "jobTitle": {
-          "type": "string"
-        },
-        "scheduledDateTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string"
-        },
-        "overallScore": {
-          "type": "number"
-        },
-        "hiringDecision": {
-          "type": "string"
-        },
-        "decisionReasoning": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "hrId",
-        "candidateProfileId",
-        "jobTitle",
-        "scheduledDateTime",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "InterviewRound": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "InterviewRound",
-      "type": "object",
-      "description": "Represents a specific round within an overall interview process.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "interviewId": {
-          "type": "string"
-        },
-        "roundType": {
-          "type": "string"
-        },
-        "interviewerId": {
-          "type": "string"
-        },
-        "scheduledDateTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string"
-        },
-        "score": {
-          "type": "number"
-        },
-        "feedback": {
-          "type": "string"
-        },
-        "aiRecommendations": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "interviewId",
-        "roundType",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "CodingSubmission": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "CodingSubmission",
-      "type": "object",
-      "description": "Stores details about a candidate's code submission during a coding interview round.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "interviewRoundId": {
-          "type": "string"
-        },
-        "candidateCode": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "submissionDateTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "testCaseResults": {
-          "type": "string"
-        },
-        "timeComplexityEstimate": {
-          "type": "string"
-        },
-        "readabilityScore": {
-          "type": "number"
-        },
-        "overallCodingScore": {
-          "type": "number"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "interviewRoundId",
-        "candidateCode",
-        "language",
-        "submissionDateTime",
-        "testCaseResults",
-        "readabilityScore",
-        "overallCodingScore",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "EmotionAnalytics": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "EmotionAnalytics",
-      "type": "object",
-      "description": "Stores data captured and analyzed by the Emotion Detection Module.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "interviewRoundId": {
-          "type": "string"
-        },
-        "analysisDateTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "confidenceScore": {
-          "type": "number"
-        },
-        "engagementScore": {
-          "type": "number"
-        },
-        "dominantEmotion": {
-          "type": "string"
-        },
-        "emotionScores": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "interviewRoundId",
-        "analysisDateTime",
-        "confidenceScore",
-        "engagementScore",
-        "createdAt",
-        "updatedAt"
-      ]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com",
+      "github.com"
     ]
   },
   "firestore": {
@@ -508,42 +191,6 @@
         "$ref": "#/backend/entities/CandidateProfile"
       },
       "description": "Stores detailed profile information for candidate users."
-    },
-    "/candidate_profiles/{candidateId}/experience_entries/{experienceId}": {
-      "schema": {
-        "$ref": "#/backend/entities/ExperienceEntry"
-      },
-      "description": "Stores work experience for a candidate."
-    },
-    "/candidate_profiles/{candidateId}/education_entries/{educationId}": {
-      "schema": {
-        "$ref": "#/backend/entities/EducationEntry"
-      },
-      "description": "Stores education entries for a candidate."
-    },
-    "/interviews/{interviewId}": {
-      "schema": {
-        "$ref": "#/backend/entities/Interview"
-      },
-      "description": "Stores metadata for an entire interview process."
-    },
-    "/interviews/{interviewId}/interview_rounds/{roundId}": {
-      "schema": {
-        "$ref": "#/backend/entities/InterviewRound"
-      },
-      "description": "Stores details for each specific round within an interview."
-    },
-    "/interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{submissionId}": {
-      "schema": {
-        "$ref": "#/backend/entities/CodingSubmission"
-      },
-      "description": "Stores candidate's code submission."
-    },
-    "/interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{analysisId}": {
-      "schema": {
-        "$ref": "#/backend/entities/EmotionAnalytics"
-      },
-      "description": "Stores emotion detection data for an interview round."
     }
   }
 }
