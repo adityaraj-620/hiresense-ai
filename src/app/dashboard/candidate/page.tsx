@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,19 @@ export default function CandidateDashboard() {
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
 
-  if (isUserLoading) {
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    if (!isDataLoading && userData && userData.role !== 'Candidate') {
+      router.push('/dashboard/hr');
+    }
+  }, [userData, isDataLoading, router]);
+
+  if (isUserLoading || !user || isDataLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -76,7 +89,7 @@ export default function CandidateDashboard() {
                   <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full border-4 border-background" />
                 </div>
                 <h2 className="text-xl font-headline font-bold">
-                  {isDataLoading ? "Loading..." : userData ? `${userData.firstName} ${userData.lastName}` : "Candidate Name"}
+                  {userData ? `${userData.firstName} ${userData.lastName}` : "Candidate Name"}
                 </h2>
                 <p className="text-sm text-muted-foreground mb-6">{userData?.role || 'Full Stack Developer'}</p>
                 

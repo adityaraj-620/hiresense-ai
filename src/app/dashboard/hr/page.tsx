@@ -1,6 +1,6 @@
-
 "use client"
 
+import { useEffect } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -70,7 +70,19 @@ export default function HRDashboard() {
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
 
-  if (isUserLoading) {
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    if (!isDataLoading && userData && userData.role !== 'HR') {
+      router.push('/dashboard/candidate');
+    }
+  }, [userData, isDataLoading, router]);
+
+  if (isUserLoading || !user || isDataLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -85,7 +97,7 @@ export default function HRDashboard() {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-headline font-bold">
-              {isDataLoading ? "HR Workspace" : `Welcome, ${userData?.firstName || 'HR Manager'}`}
+              Welcome, {userData?.firstName || 'HR Manager'}
             </h1>
             <p className="text-muted-foreground">Manage your talent pipeline with AI insights.</p>
           </div>
