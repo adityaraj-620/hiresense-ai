@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Navbar } from '@/components/shared/navbar';
@@ -96,7 +97,10 @@ export default function HRDashboard() {
               <Video className="w-4 h-4 mr-2" />
               Join Live Room
             </Button>
-            <Button className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
+            <Button 
+              onClick={() => router.push('/jobs/new')}
+              className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold"
+            >
               <Plus className="w-4 h-4 mr-2" />
               New Job Post
             </Button>

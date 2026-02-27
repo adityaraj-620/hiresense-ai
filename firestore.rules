@@ -1,180 +1,61 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * HIRE SENSE AI - SECURITY RULES ARCHITECTURE
-     *
-     * CORE PHILOSOPHY:
-     * This ruleset implements a strict Authorization-First model designed for a dual-sided marketplace 
-     * (HR and Candidates). It prioritizes secure access control while remaining flexible on data 
-     * shapes to support rapid prototyping and iteration.
-     *
-     * DATA STRUCTURE:
-     * - User Data: Highly sensitive, primarily accessed by the owning user (identified by UID).
-     * - Candidate Profiles: Owned by candidates but globally readable by HR personnel for recruitment.
-     * - Interview Hierarchy: Collaborative data shared between the managing HR, the specific 
-     *   candidate, and the assigned interviewer.
-     *
-     * KEY SECURITY DECISIONS:
-     * 1. DENORMALIZATION FOR PERFORMANCE: To avoid expensive and slow `get()` lookups, critical 
-     *    authorization IDs (ownerId, hrId, candidateId) are denormalized onto every document. 
-     *    Rules validate these fields directly against the `request.auth.uid`.
-     * 2. ROLE-BASED ACCESS: HR personnel are granted elevated read permissions across candidate 
-     *    pools to facilitate the hiring workflow.
-     * 3. IMMUTABILITY: Relationships (e.g., who owns a profile or which HR manages an interview) 
-     *    are enforced as immutable once created to prevent privilege escalation.
-     * 4. STRUCTURAL CONSISTENCY: Subcollections (Education/Experience) are secured via the 
-     *    parent-path ID, ensuring data cannot be "orphaned" or associated with the wrong user.
-     */
-
-    // --- HELPER FUNCTIONS ---
-
-    // Check if the user is authenticated
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Check if the current user is the owner of a resource based on a provided ID
+    function isHR() {
+      return isSignedIn() && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'HR');
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Check if the user has the HR role in their auth token claims
-    function isHR() {
-      return isSignedIn() && request.auth.token.role == 'HR';
-    }
-
-    // Check if the user is a specific participant in an interview process
-    function isInterviewParticipant(data) {
-      return isSignedIn() && (request.auth.uid == data.hrId || request.auth.uid == data.candidateId || (data.interviewerId != null && request.auth.uid == data.interviewerId));
-    }
-
-    // Combined check for existence and ownership for updates/deletes
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
-    // --- COLLECTION RULES ---
-
-    /**
-     * @description Rules for the User collection, managing authentication and roles.
-     * @path /users/{userId}
-     * @allow (get) Any user reading their own record or an HR user reading basics.
-     * @deny (create) If the userId path doesn't match the authenticated user's UID.
-     * @principle Validates path-to-identity consistency for root user documents.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isHR();
+      allow get, create, update: if isOwner(userId);
       allow list: if isHR();
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if false; // User accounts should be deactivated, not deleted, to maintain audit logs.
     }
 
-    /**
-     * @description Rules for Candidate Profiles. HR has global visibility; Candidates manage their own.
-     * @path /candidate_profiles/{candidateId}
-     * @allow (update) The candidate owning the profile.
-     * @deny (update) Any user attempting to change the 'userId' field.
-     * @principle Ensures profile ownership is immutable and role-appropriate.
-     */
+    match /jobs/{jobId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isHR();
+    }
+
     match /candidate_profiles/{candidateId} {
-      allow get: if isOwner(candidateId) || isHR();
+      allow get, create, update: if isOwner(candidateId) || isHR();
       allow list: if isHR();
-      allow create: if isOwner(candidateId) && request.resource.data.userId == candidateId;
-      allow update: if isExistingOwner(candidateId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(candidateId);
     }
 
-    /**
-     * @description Rules for experience entries nested under a candidate profile.
-     * @path /candidate_profiles/{candidateId}/experience_entries/{experienceId}
-     * @allow (list) The candidate for their own profile or any HR user.
-     * @deny (create) If the candidateId in the path does not match the creator's UID.
-     * @principle Uses path-based authorization to secure subcollections.
-     */
-    match /candidate_profiles/{candidateId}/experience_entries/{experienceId} {
-      allow get: if isOwner(candidateId) || isHR();
-      allow list: if isOwner(candidateId) || isHR();
-      allow create: if isOwner(candidateId);
-      allow update: if isExistingOwner(candidateId);
-      allow delete: if isExistingOwner(candidateId);
+    match /candidate_profiles/{candidateId}/experience_entries/{id} {
+      allow read, write: if isOwner(candidateId) || isHR();
     }
 
-    /**
-     * @description Rules for education entries nested under a candidate profile.
-     * @path /candidate_profiles/{candidateId}/education_entries/{educationId}
-     * @allow (create) The candidate adding their own education history.
-     * @deny (delete) Any user who is not the profile owner.
-     * @principle Restricts subcollection modification to the parent document owner.
-     */
-    match /candidate_profiles/{candidateId}/education_entries/{educationId} {
-      allow get: if isOwner(candidateId) || isHR();
-      allow list: if isOwner(candidateId) || isHR();
-      allow create: if isOwner(candidateId);
-      allow update: if isExistingOwner(candidateId);
-      allow delete: if isExistingOwner(candidateId);
+    match /candidate_profiles/{candidateId}/education_entries/{id} {
+      allow read, write: if isOwner(candidateId) || isHR();
     }
 
-    /**
-     * @description Shared access rules for the main Interview metadata.
-     * @path /interviews/{interviewId}
-     * @allow (get) Either the HR manager or the Candidate involved in the interview.
-     * @deny (update) Changing the candidateId or hrId after the interview is created.
-     * @principle Denormalizes participants for efficient shared-access verification.
-     */
     match /interviews/{interviewId} {
-      allow get: if isInterviewParticipant(resource.data);
-      allow list: if isSignedIn(); // Queries must be filtered by hrId or candidateId in app code.
-      allow create: if isHR() && request.resource.data.hrId == request.auth.uid;
-      allow update: if resource != null && isOwner(resource.data.hrId) && request.resource.data.hrId == resource.data.hrId && request.resource.data.candidateId == resource.data.candidateId;
-      allow delete: if resource != null && isOwner(resource.data.hrId);
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.hrId || request.auth.uid == resource.data.candidateId);
+      allow create, update, delete: if isHR();
     }
 
-    /**
-     * @description Shared access for Interview Rounds, including the assigned interviewer.
-     * @path /interviews/{interviewId}/interview_rounds/{roundId}
-     * @allow (get) HR, Candidate, or the specific Interviewer for this round.
-     * @deny (create) If the managing HR ID doesn't match the authenticated HR user.
-     * @principle Extends shared access to third-party interviewers.
-     */
-    match /interviews/{interviewId}/interview_rounds/{roundId} {
-      allow get: if isInterviewParticipant(resource.data);
-      allow list: if isSignedIn(); // Filters required for hrId, candidateId, or interviewerId.
-      allow create: if isHR() && request.resource.data.hrId == request.auth.uid;
-      allow update: if resource != null && (isOwner(resource.data.hrId) || isOwner(resource.data.interviewerId));
-      allow delete: if resource != null && isOwner(resource.data.hrId);
+    match /interviews/{interviewId}/interview_rounds/{id} {
+      allow read: if isSignedIn();
+      allow write: if isHR();
     }
 
-    /**
-     * @description Rules for coding submissions. Highly specific to the interview context.
-     * @path /interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{submissionId}
-     * @allow (create) The candidate assigned to the parent interview.
-     * @deny (update) Modifying results after they have been processed.
-     * @principle Enforces relational integrity across the interview hierarchy.
-     */
-    match /interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{submissionId} {
-      allow get: if isInterviewParticipant(resource.data);
-      allow list: if isInterviewParticipant(resource.data);
-      allow create: if isOwner(request.resource.data.candidateId);
-      allow update: if resource != null && (isOwner(resource.data.hrId) || isOwner(resource.data.interviewerId));
-      allow delete: if resource != null && isOwner(resource.data.hrId);
+    match /interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{id} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
 
-    /**
-     * @description Rules for AI-generated Emotion Analytics.
-     * @path /interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{analysisId}
-     * @allow (get) HR or Interviewer evaluating the candidate's performance.
-     * @deny (create) Any user who is not a verified HR/Interviewer for this interview.
-     * @principle Restricts access to sensitive AI analytics to the recruitment team.
-     */
-    match /interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{analysisId} {
-      allow get: if isInterviewParticipant(resource.data);
-      allow list: if isInterviewParticipant(resource.data);
-      allow create: if isHR(); // System-level creation or HR/Interviewer trigger.
-      allow update: if false; // Analytics should be immutable snapshots of a session.
-      allow delete: if resource != null && isOwner(resource.data.hrId);
+    match /interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{id} {
+      allow read: if isSignedIn();
+      allow create: if isHR();
     }
   }
 }

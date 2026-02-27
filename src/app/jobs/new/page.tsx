@@ -1,0 +1,151 @@
+
+"use client"
+
+import { useState } from 'react';
+import { Navbar } from '@/components/shared/navbar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { ArrowLeft, Loader2, Briefcase } from 'lucide-react';
+import Link from 'next/link';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+export default function NewJobPage() {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [location, setLocation] = useState('');
+  const [salaryRange, setSalaryRange] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const { user } = useUser();
+  const db = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleCreateJob = async () => {
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "You must be logged in to create a job post." });
+      return;
+    }
+
+    if (!title || !description) {
+      toast({ variant: "destructive", title: "Error", description: "Title and Description are required." });
+      return;
+    }
+
+    setIsLoading(true);
+    const jobRef = doc(collection(db, 'jobs'));
+    const jobData = {
+      id: jobRef.id,
+      hrId: user.uid,
+      title,
+      description,
+      location,
+      salaryRange,
+      status: 'Open',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      await setDoc(jobRef, jobData);
+      toast({ title: "Job Created", description: "Your job post has been published successfully." });
+      router.push('/dashboard/hr');
+    } catch (error: any) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: jobRef.path,
+        operation: 'create',
+        requestResourceData: jobData
+      }));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <Navbar />
+      <main className="flex-1 container mx-auto px-4 pt-24 pb-12 flex justify-center">
+        <div className="w-full max-w-2xl space-y-6">
+          <Link href="/dashboard/hr" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit">
+            <ArrowLeft className="w-4 h-4" />
+            Back to Dashboard
+          </Link>
+
+          <Card className="glass border-white/10 shadow-2xl">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary to-accent">
+                  <Briefcase className="w-8 h-8 text-background" />
+                </div>
+              </div>
+              <CardTitle className="text-2xl font-headline font-bold text-foreground">Post a New Job</CardTitle>
+              <CardDescription className="text-muted-foreground">Fill in the details to find your next great hire.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="title" className="text-foreground">Job Title</Label>
+                <Input 
+                  id="title" 
+                  value={title} 
+                  onChange={(e) => setTitle(e.target.value)} 
+                  placeholder="e.g. Senior Full Stack Engineer" 
+                  className="bg-white/5 border-white/10 text-foreground" 
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="location" className="text-foreground">Location</Label>
+                  <Input 
+                    id="location" 
+                    value={location} 
+                    onChange={(e) => setLocation(e.target.value)} 
+                    placeholder="e.g. Remote, New York, NY" 
+                    className="bg-white/5 border-white/10 text-foreground" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="salary" className="text-foreground">Salary Range</Label>
+                  <Input 
+                    id="salary" 
+                    value={salaryRange} 
+                    onChange={(e) => setSalaryRange(e.target.value)} 
+                    placeholder="e.g. $120k - $160k" 
+                    className="bg-white/5 border-white/10 text-foreground" 
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description" className="text-foreground">Job Description</Label>
+                <Textarea 
+                  id="description" 
+                  value={description} 
+                  onChange={(e) => setDescription(e.target.value)} 
+                  placeholder="Describe the role, responsibilities, and requirements..." 
+                  className="bg-white/5 border-white/10 min-h-[150px] text-foreground" 
+                />
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button 
+                disabled={isLoading}
+                onClick={handleCreateJob}
+                className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11"
+              >
+                {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Publish Job Post
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
