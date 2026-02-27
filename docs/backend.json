@@ -1,0 +1,680 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the HireSense AI platform, distinguishing between HR personnel and candidates.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for login.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user, either 'HR' or 'Candidate'.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CandidateProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CandidateProfile",
+      "type": "object",
+      "description": "Stores detailed profile information for a candidate user, populated by candidate input and AI resume parsing.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CandidateProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User entity. (Relationship: User 1:1 CandidateProfile)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the candidate."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the candidate."
+        },
+        "resumeUrl": {
+          "type": "string",
+          "description": "URL to the candidate's uploaded resume.",
+          "format": "uri"
+        },
+        "skills": {
+          "type": "array",
+          "description": "A list of skills possessed by the candidate, extracted from resume or manually input.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "linkedInUrl": {
+          "type": "string",
+          "description": "URL to the candidate's LinkedIn profile.",
+          "format": "uri"
+        },
+        "gitHubUrl": {
+          "type": "string",
+          "description": "URL to the candidate's GitHub profile.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the candidate profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the candidate profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "firstName",
+        "lastName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExperienceEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ExperienceEntry",
+      "type": "object",
+      "description": "Represents a single work experience entry for a candidate, typically parsed from a resume or manually added.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ExperienceEntry entity."
+        },
+        "candidateProfileId": {
+          "type": "string",
+          "description": "Reference to the CandidateProfile this experience belongs to. (Relationship: CandidateProfile 1:N ExperienceEntry)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The job title of the experience (e.g., 'Software Engineer')."
+        },
+        "company": {
+          "type": "string",
+          "description": "The company where the experience was gained."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location of the company or role."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the experience.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the experience, or null if currently employed. (format: date)",
+          "format": "date"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of responsibilities and achievements in this role."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the experience entry was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the experience entry was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "candidateProfileId",
+        "title",
+        "company",
+        "startDate",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EducationEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EducationEntry",
+      "type": "object",
+      "description": "Represents a single educational attainment for a candidate, typically parsed from a resume or manually added.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EducationEntry entity."
+        },
+        "candidateProfileId": {
+          "type": "string",
+          "description": "Reference to the CandidateProfile this education belongs to. (Relationship: CandidateProfile 1:N EducationEntry)"
+        },
+        "institution": {
+          "type": "string",
+          "description": "The name of the educational institution."
+        },
+        "degree": {
+          "type": "string",
+          "description": "The degree obtained (e.g., 'Bachelor of Science')."
+        },
+        "fieldOfStudy": {
+          "type": "string",
+          "description": "The field of study (e.g., 'Computer Science')."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the education period.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the education period. (format: date)",
+          "format": "date"
+        },
+        "description": {
+          "type": "string",
+          "description": "An optional description or thesis title for the education."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the education entry was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the education entry was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "candidateProfileId",
+        "institution",
+        "degree",
+        "fieldOfStudy",
+        "startDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Interview": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Interview",
+      "type": "object",
+      "description": "Represents a specific interview instance scheduled for a candidate for a particular job role, managed by an HR.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Interview entity."
+        },
+        "hrId": {
+          "type": "string",
+          "description": "Reference to the HR User who created or is managing this interview. (Relationship: User 1:N Interview)"
+        },
+        "candidateProfileId": {
+          "type": "string",
+          "description": "Reference to the CandidateProfile being interviewed. (Relationship: CandidateProfile 1:N Interview)"
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "The title of the job role for which the interview is being conducted."
+        },
+        "scheduledDateTime": {
+          "type": "string",
+          "description": "The date and time when the interview is scheduled to take place.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the interview process (e.g., 'Scheduled', 'InProgress', 'Completed', 'Canceled').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "overallScore": {
+          "type": "number",
+          "description": "The aggregated overall score for the candidate across all interview rounds."
+        },
+        "hiringDecision": {
+          "type": "string",
+          "description": "The final hiring decision for the candidate, typically generated by the AI Recommendation Engine. (e.g., 'Strong Hire', 'Hire', 'Borderline', 'Reject', 'Pending').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisionReasoning": {
+          "type": "string",
+          "description": "Explanation provided by the AI Recommendation Engine for the hiring decision."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the interview was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the interview was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hrId",
+        "candidateProfileId",
+        "jobTitle",
+        "scheduledDateTime",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InterviewRound": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InterviewRound",
+      "type": "object",
+      "description": "Represents a specific round within an overall interview process, potentially including different types like Technical or HR.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InterviewRound entity."
+        },
+        "interviewId": {
+          "type": "string",
+          "description": "Reference to the parent Interview entity. (Relationship: Interview 1:N InterviewRound)"
+        },
+        "roundType": {
+          "type": "string",
+          "description": "The type of interview round (e.g., 'Technical', 'HR', 'Coding', 'Behavioral', 'System Design').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interviewerId": {
+          "type": "string",
+          "description": "Reference to the User (interviewer) who conducted this specific round. (Relationship: User 1:N InterviewRound)"
+        },
+        "scheduledDateTime": {
+          "type": "string",
+          "description": "The date and time when this specific interview round is scheduled.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of this interview round (e.g., 'Scheduled', 'InProgress', 'Completed', 'Canceled').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "score": {
+          "type": "number",
+          "description": "The numerical score obtained by the candidate in this specific round."
+        },
+        "feedback": {
+          "type": "string",
+          "description": "Textual feedback provided by the interviewer for this round."
+        },
+        "aiRecommendations": {
+          "type": "string",
+          "description": "Recommendations or insights generated by the Adaptive Interview Flow Engine for this round (e.g., 'increase difficulty', 'add HR round')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the interview round was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the interview round was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "interviewId",
+        "roundType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CodingSubmission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CodingSubmission",
+      "type": "object",
+      "description": "Stores details about a candidate's code submission during a coding interview round, along with evaluation results.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CodingSubmission entity."
+        },
+        "interviewRoundId": {
+          "type": "string",
+          "description": "Reference to the InterviewRound (must be a 'Coding' round) where this submission was made. (Relationship: InterviewRound 1:N CodingSubmission)"
+        },
+        "candidateCode": {
+          "type": "string",
+          "description": "The actual code submitted by the candidate."
+        },
+        "language": {
+          "type": "string",
+          "description": "The programming language used for the submission (e.g., 'Python', 'Java')."
+        },
+        "submissionDateTime": {
+          "type": "string",
+          "description": "Timestamp when the code was submitted.",
+          "format": "date-time"
+        },
+        "testCaseResults": {
+          "type": "string",
+          "description": "Structured JSON string containing the results of running test cases against the submitted code (e.g., pass/fail status, output)."
+        },
+        "timeComplexityEstimate": {
+          "type": "string",
+          "description": "Estimated time complexity of the submitted code (e.g., 'O(N log N)')."
+        },
+        "spaceComplexityEstimate": {
+          "type": "string",
+          "description": "Estimated space complexity of the submitted code (e.g., 'O(N)')."
+        },
+        "readabilityScore": {
+          "type": "number",
+          "description": "A score indicating the readability of the submitted code (0-100)."
+        },
+        "strengths": {
+          "type": "string",
+          "description": "Textual summary of strengths identified in the code."
+        },
+        "weaknesses": {
+          "type": "string",
+          "description": "Textual summary of weaknesses identified in the code."
+        },
+        "overallCodingScore": {
+          "type": "number",
+          "description": "The final overall score for the coding submission (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the coding submission record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the coding submission record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "interviewRoundId",
+        "candidateCode",
+        "language",
+        "submissionDateTime",
+        "testCaseResults",
+        "timeComplexityEstimate",
+        "readabilityScore",
+        "overallCodingScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmotionAnalytics": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmotionAnalytics",
+      "type": "object",
+      "description": "Stores data captured and analyzed by the Emotion Detection Module during an interview round.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EmotionAnalytics entity."
+        },
+        "interviewRoundId": {
+          "type": "string",
+          "description": "Reference to the InterviewRound where this emotion data was captured. (Relationship: InterviewRound 1:N EmotionAnalytics)"
+        },
+        "analysisDateTime": {
+          "type": "string",
+          "description": "Timestamp when this specific emotion analysis was performed or recorded.",
+          "format": "date-time"
+        },
+        "confidenceScore": {
+          "type": "number",
+          "description": "An aggregate score representing the candidate's confidence during the round (0-100)."
+        },
+        "engagementScore": {
+          "type": "number",
+          "description": "An aggregate score representing the candidate's engagement during the round (0-100)."
+        },
+        "dominantEmotion": {
+          "type": "string",
+          "description": "The most frequently detected dominant emotion during the analysis period (e.g., 'Neutral', 'Happy', 'Surprised')."
+        },
+        "emotionScores": {
+          "type": "string",
+          "description": "Structured JSON string containing detailed scores for various emotions (e.g., '{\"happy\": 0.1, \"sad\": 0.05}')."
+        },
+        "faceDetectedRatio": {
+          "type": "number",
+          "description": "The ratio (0-1) of the time a face was successfully detected during the analysis period."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the emotion analytics record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the emotion analytics record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "interviewRoundId",
+        "analysisDateTime",
+        "confidenceScore",
+        "engagementScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "user",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores core user authentication and role information. The `userId` in the path matches `request.auth.uid`. Includes `role` for role-based access control. Candidates can only read their own user document. HR users can read basic information (e.g., email, role) of other users.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, matching Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/candidate_profiles/{candidateId}",
+        "definition": {
+          "entityName": "candidateProfile",
+          "schema": {
+            "$ref": "#/backend/entities/CandidateProfile"
+          },
+          "description": "Stores detailed profile information for candidate users. The `candidateId` in the path corresponds to `request.auth.uid` for the owning candidate. Includes denormalized `ownerId` (same as `candidateId`) and `ownerRole` ('Candidate') for authorization independence. HR users can read all candidate profiles.",
+          "params": [
+            {
+              "name": "candidateId",
+              "description": "The unique ID of the candidate, matching their User ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/candidate_profiles/{candidateId}/experience_entries/{experienceId}",
+        "definition": {
+          "entityName": "experienceEntry",
+          "schema": {
+            "$ref": "#/backend/entities/ExperienceEntry"
+          },
+          "description": "Stores individual work experience entries for a specific candidate. Includes denormalized `ownerId` (matching `candidateId` from parent) and `ownerRole` ('Candidate') for authorization independence.",
+          "params": [
+            {
+              "name": "candidateId",
+              "description": "The unique ID of the candidate this experience entry belongs to."
+            },
+            {
+              "name": "experienceId",
+              "description": "The unique ID of the experience entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/candidate_profiles/{candidateId}/education_entries/{educationId}",
+        "definition": {
+          "entityName": "educationEntry",
+          "schema": {
+            "$ref": "#/backend/entities/EducationEntry"
+          },
+          "description": "Stores individual educational attainment entries for a specific candidate. Includes denormalized `ownerId` (matching `candidateId` from parent) and `ownerRole` ('Candidate') for authorization independence.",
+          "params": [
+            {
+              "name": "candidateId",
+              "description": "The unique ID of the candidate this education entry belongs to."
+            },
+            {
+              "name": "educationId",
+              "description": "The unique ID of the education entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/interviews/{interviewId}",
+        "definition": {
+          "entityName": "interview",
+          "schema": {
+            "$ref": "#/backend/entities/Interview"
+          },
+          "description": "Stores metadata for an entire interview process. Includes denormalized `hrId` (managing HR user) and `candidateId` (interviewed candidate) for authorization independence and QAP support.",
+          "params": [
+            {
+              "name": "interviewId",
+              "description": "The unique ID of the interview."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/interviews/{interviewId}/interview_rounds/{roundId}",
+        "definition": {
+          "entityName": "interviewRound",
+          "schema": {
+            "$ref": "#/backend/entities/InterviewRound"
+          },
+          "description": "Stores details for each specific round within an interview. Includes denormalized `hrId` and `candidateId` (from parent Interview) and `interviewerId` (if assigned) for authorization independence.",
+          "params": [
+            {
+              "name": "interviewId",
+              "description": "The unique ID of the parent interview."
+            },
+            {
+              "name": "roundId",
+              "description": "The unique ID of the interview round."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{submissionId}",
+        "definition": {
+          "entityName": "codingSubmission",
+          "schema": {
+            "$ref": "#/backend/entities/CodingSubmission"
+          },
+          "description": "Stores candidate's code submission and evaluation results for a coding round. Includes denormalized `hrId`, `candidateId`, and `interviewerId` (from parent InterviewRound) for authorization independence.",
+          "params": [
+            {
+              "name": "interviewId",
+              "description": "The unique ID of the grandparent interview."
+            },
+            {
+              "name": "roundId",
+              "description": "The unique ID of the parent interview round."
+            },
+            {
+              "name": "submissionId",
+              "description": "The unique ID of the coding submission."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{analysisId}",
+        "definition": {
+          "entityName": "emotionAnalytics",
+          "schema": {
+            "$ref": "#/backend/entities/EmotionAnalytics"
+          },
+          "description": "Stores emotion detection data for an interview round. Includes denormalized `hrId`, `candidateId`, and `interviewerId` (from parent InterviewRound) for authorization independence.",
+          "params": [
+            {
+              "name": "interviewId",
+              "description": "The unique ID of the grandparent interview."
+            },
+            {
+              "name": "roundId",
+              "description": "The unique ID of the parent interview round."
+            },
+            {
+              "name": "analysisId",
+              "description": "The unique ID of the emotion analytics record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for HireSense AI prioritizes Authorization Independence and Query as Authorization Primitives (QAPs) to ensure a secure, scalable, and debuggable system. The core strategy involves **denormalizing authorization-critical fields** (such as owner IDs, HR IDs, candidate IDs, and roles) into every document where access control is required. This eliminates the need for expensive and insecure `get()` calls in Firestore Security Rules, as all necessary authorization context is available directly within `resource.data`.\n\n**Authorization Independence via Denormalization:**\n*   **User Profiles (`/users` and `/candidate_profiles`):** The `/users/{userId}` collection stores fundamental user data, including the user's `role`. For `CandidateProfile` documents (`/candidate_profiles/{candidateId}`), the `candidateId` in the path is equivalent to the `userId`. To reinforce ownership and allow atomic updates, each `CandidateProfile` document will explicitly contain `ownerId` (matching `candidateId`) and `ownerRole` ('Candidate').\n*   **Nested Candidate Data (`/experience_entries`, `/education_entries`):** For subcollections like `/candidate_profiles/{candidateId}/experience_entries/{experienceId}` and `/candidate_profiles/{candidateId}/education_entries/{educationId}`, the `candidateId` path parameter directly indicates ownership. For absolute authorization independence, these documents will also explicitly denormalize `ownerId` (from `candidateId`) and `ownerRole` ('Candidate'). This means any `ExperienceEntry` or `EducationEntry` document can be authorized purely by checking `request.auth.uid` against its `ownerId` field, or allowing HR to read all documents without a parent lookup.\n*   **Interviews and Related Data (`/interviews`, `/interview_rounds`, `/coding_submissions`, `/emotion_analytics`):** The `Interview` documents (`/interviews/{interviewId}`) are critical for linking HR personnel to candidates. Each `Interview` document will explicitly contain `hrId` (the HR user who created/manages it) and `candidateId` (the candidate involved). All subcollections related to an interview – `InterviewRound`, `CodingSubmission`, and `EmotionAnalytics` – will **denormalize** `hrId` and `candidateId` from their respective parent `Interview` document into their own fields. Additionally, `InterviewRound` documents will contain `interviewerId` and this will also be denormalized into `CodingSubmission` and `EmotionAnalytics`. This ensures that any document in these nested hierarchies can be authorized (read/write) by simply checking `request.auth.uid` against the document's own `hrId`, `candidateId`, or `interviewerId` fields.\n\n**Support for Query as Authorization Primitives (QAPs):**\nBy denormalizing these fields, all secure `list` operations (queries) become trivial and efficient:\n*   An HR user can query for all interviews they manage: `db.collection('interviews').where('hrId', '==', request.auth.uid).get()`.\n*   A candidate can query for all interviews they are part of: `db.collection('interviews').where('candidateId', '==', request.auth.uid).get()`.\n*   An interviewer can find all rounds they've conducted across any interview using a collection group query: `db.collectionGroup('interview_rounds').where('interviewerId', '==', request.auth.uid).get()`.\n\nThis design avoids `get()` calls in security rules, promotes structural segregation, clearly defines ownership, and allows for robust, atomic, and easily debuggable security rules, adhering to all mandated core design principles."
+  }
+}
