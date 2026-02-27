@@ -10,8 +10,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrainCircuit, ArrowLeft, Loader2, User, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { 
+  signInWithEmailAndPassword, 
+  GoogleAuthProvider, 
+  GithubAuthProvider, 
+  signInWithPopup,
+  type AuthProvider
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -42,7 +48,6 @@ export default function LoginPage() {
         const userData = userDoc.data();
         const role = userData.role;
 
-        // Verify if the user is logging into the correct "part" of the app
         if (role !== activeTab) {
           toast({ 
             variant: "destructive", 
@@ -56,12 +61,59 @@ export default function LoginPage() {
         toast({ title: "Welcome back!", description: `Logged in as ${role}.` });
         router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       } else {
-        // Fallback for unexpected cases
         router.push('/dashboard/candidate');
       }
     } catch (error: any) {
       console.error(error);
       toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
+      setIsLoading(false);
+    }
+  };
+
+  const handleSocialLogin = async (provider: AuthProvider) => {
+    setIsLoading(true);
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userDocRef);
+
+      if (userSnap.exists()) {
+        const userData = userSnap.data();
+        const role = userData.role;
+
+        if (role !== activeTab) {
+          toast({ 
+            variant: "destructive", 
+            title: "Incorrect Role", 
+            description: `This account is already registered as a ${role}. Logging you into the ${role} dashboard.` 
+          });
+          router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+        } else {
+          toast({ title: "Success", description: `Logged in as ${role}.` });
+          router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+        }
+      } else {
+        // First time social login - register them with the role of the active tab
+        const nameParts = user.displayName?.split(' ') || ['User', ''];
+        const userData = {
+          id: user.uid,
+          email: user.email,
+          role: activeTab,
+          firstName: nameParts[0],
+          lastName: nameParts.slice(1).join(' ') || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        await setDoc(userDocRef, userData);
+        toast({ title: "Account created!", description: `Welcome, ${userData.firstName}! Your role is ${activeTab}.` });
+        router.push(activeTab === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast({ variant: "destructive", title: "Authentication Failed", description: error.message || "Failed to sign in." });
       setIsLoading(false);
     }
   };
@@ -148,8 +200,22 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 w-full">
-            <Button variant="outline" className="border-white/10 hover:bg-white/5 h-10">Google</Button>
-            <Button variant="outline" className="border-white/10 hover:bg-white/5 h-10">GitHub</Button>
+            <Button 
+              disabled={isLoading}
+              variant="outline" 
+              className="border-white/10 hover:bg-white/5 h-10"
+              onClick={() => handleSocialLogin(new GoogleAuthProvider())}
+            >
+              Google
+            </Button>
+            <Button 
+              disabled={isLoading}
+              variant="outline" 
+              className="border-white/10 hover:bg-white/5 h-10"
+              onClick={() => handleSocialLogin(new GithubAuthProvider())}
+            >
+              GitHub
+            </Button>
           </div>
           <p className="text-sm text-muted-foreground text-center">
             Don't have an account?{' '}
