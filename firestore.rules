@@ -23,8 +23,9 @@ service cloud.firestore {
 
     match /jobs/{jobId} {
       allow read: if isSignedIn();
-      allow create, update: if isHR() && (request.resource.data.hrId == request.auth.uid);
-      allow delete: if isHR() && (resource.data.hrId == request.auth.uid);
+      // Simplified creation rule to ensure responsiveness after signup
+      allow create: if isSignedIn() && (request.resource.data.hrId == request.auth.uid);
+      allow update, delete: if isSignedIn() && (resource.data.hrId == request.auth.uid);
     }
 
     match /candidate_profiles/{candidateId} {

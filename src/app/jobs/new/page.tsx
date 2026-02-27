@@ -1,21 +1,22 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Briefcase } from 'lucide-react';
+import { ArrowLeft, Loader2, Briefcase, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function NewJobPage() {
   const [title, setTitle] = useState('');
@@ -24,14 +25,26 @@ export default function NewJobPage() {
   const [salaryRange, setSalaryRange] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !db) return null;
+    return doc(db, 'users', user.uid);
+  }, [user, db]);
+
+  const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
+
   const handleCreateJob = () => {
     if (!user) {
       toast({ variant: "destructive", title: "Error", description: "You must be logged in to create a job post." });
+      return;
+    }
+
+    if (userData?.role !== 'HR') {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only HR users can post jobs." });
       return;
     }
 
@@ -54,20 +67,30 @@ export default function NewJobPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    // Correct non-blocking Firestore write initiation
     setDoc(jobRef, jobData)
+      .then(() => {
+        toast({ title: "Job Created", description: "Your job post has been published successfully." });
+        router.push('/dashboard/hr');
+      })
       .catch((error: any) => {
+        setIsLoading(false);
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: jobRef.path,
           operation: 'create',
           requestResourceData: jobData
         }));
       });
-
-    // Proceed immediately to provide a responsive experience
-    toast({ title: "Job Created", description: "Your job post has been published successfully." });
-    router.push('/dashboard/hr');
   };
+
+  if (isUserLoading || isDataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  const isNotHR = userData && userData.role !== 'HR';
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -78,6 +101,16 @@ export default function NewJobPage() {
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
           </Link>
+
+          {isNotHR && (
+            <Alert variant="destructive" className="glass border-destructive/50">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Access Restricted</AlertTitle>
+              <AlertDescription>
+                You are currently logged in as a {userData?.role || 'Candidate'}. Only HR accounts can create job postings.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Card className="glass border-white/10 shadow-2xl">
             <CardHeader className="text-center">
@@ -94,6 +127,7 @@ export default function NewJobPage() {
                 <Label htmlFor="title" className="text-foreground">Job Title</Label>
                 <Input 
                   id="title" 
+                  disabled={isNotHR || isLoading}
                   value={title} 
                   onChange={(e) => setTitle(e.target.value)} 
                   placeholder="e.g. Senior Full Stack Engineer" 
@@ -105,6 +139,7 @@ export default function NewJobPage() {
                   <Label htmlFor="location" className="text-foreground">Location</Label>
                   <Input 
                     id="location" 
+                    disabled={isNotHR || isLoading}
                     value={location} 
                     onChange={(e) => setLocation(e.target.value)} 
                     placeholder="e.g. Remote, New York, NY" 
@@ -115,6 +150,7 @@ export default function NewJobPage() {
                   <Label htmlFor="salary" className="text-foreground">Salary Range</Label>
                   <Input 
                     id="salary" 
+                    disabled={isNotHR || isLoading}
                     value={salaryRange} 
                     onChange={(e) => setSalaryRange(e.target.value)} 
                     placeholder="e.g. $120k - $160k" 
@@ -126,6 +162,7 @@ export default function NewJobPage() {
                 <Label htmlFor="description" className="text-foreground">Job Description</Label>
                 <Textarea 
                   id="description" 
+                  disabled={isNotHR || isLoading}
                   value={description} 
                   onChange={(e) => setDescription(e.target.value)} 
                   placeholder="Describe the role, responsibilities, and requirements..." 
@@ -135,7 +172,7 @@ export default function NewJobPage() {
             </CardContent>
             <CardFooter>
               <Button 
-                disabled={isLoading}
+                disabled={isLoading || isNotHR}
                 onClick={handleCreateJob}
                 className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11"
               >
