@@ -70,22 +70,28 @@ export default function HRDashboard() {
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
 
+  // Gating: Redirect if not logged in
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
 
+  // Role Protection: Ensure only HR can see this page
   useEffect(() => {
-    if (!isDataLoading && userData && userData.role !== 'HR') {
+    if (!isUserLoading && !isDataLoading && user && userData && userData.role !== 'HR') {
       router.push('/dashboard/candidate');
     }
-  }, [userData, isDataLoading, router]);
+  }, [userData, isDataLoading, isUserLoading, user, router]);
 
-  if (isUserLoading || !user || isDataLoading) {
+  // Show loader while checking auth status or fetching user data
+  if (isUserLoading || isDataLoading || !user || (userData && userData.role !== 'HR')) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          <p className="text-sm text-muted-foreground animate-pulse">Verifying Recruiter Access...</p>
+        </div>
       </div>
     );
   }
