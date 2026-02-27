@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -22,7 +23,8 @@ import {
   LayoutDashboard,
   ExternalLink,
   CheckCircle2,
-  User
+  User,
+  Briefcase
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -32,8 +34,8 @@ import {
   PolarAngleAxis
 } from 'recharts';
 import { useRouter } from 'next/navigation';
-import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
+import { doc, setDoc, updateDoc, collection, query, where } from 'firebase/firestore';
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
@@ -44,12 +46,6 @@ const mockSkillData = [
   { subject: 'System Design', A: 86, fullMark: 150 },
   { subject: 'DSA', A: 110, fullMark: 150 },
   { subject: 'Soft Skills', A: 140, fullMark: 150 },
-];
-
-const mockInterviewHistory = [
-  { company: 'TechNova', role: 'Senior React Dev', status: 'In Progress', score: null, date: 'Starting Now' },
-  { company: 'CloudScale', role: 'Full Stack', status: 'Completed', score: 92, date: 'Oct 15' },
-  { company: 'FinFlow', role: 'Backend Engineer', status: 'Rejected', score: 68, date: 'Oct 05' },
 ];
 
 export default function CandidateDashboard() {
@@ -79,8 +75,14 @@ export default function CandidateDashboard() {
     return doc(firestore, 'candidate_profiles', user.uid);
   }, [user, firestore]);
 
+  const interviewsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'interviews'), where('candidateId', '==', user.uid));
+  }, [user, firestore]);
+
   const { data: userData, isLoading: isUserDocLoading } = useDoc(userDocRef);
   const { data: profileData, isLoading: isProfileLoading } = useDoc(candidateProfileRef);
+  const { data: interviews, isLoading: isInterviewsLoading } = useCollection(interviewsQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -452,38 +454,56 @@ export default function CandidateDashboard() {
                       <CardTitle className="font-headline font-bold">Application Status</CardTitle>
                       <CardDescription>Track your active hiring pipelines</CardDescription>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 hover:bg-primary/10">Manage</Button>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      {mockInterviewHistory.map((item, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-white/5" onClick={() => item.status === 'In Progress' && router.push(`/interview/${item.company.toLowerCase()}-session`)}>
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/10 shadow-inner">
-                              {item.company.charAt(0)}
+                      {isInterviewsLoading ? (
+                        <div className="flex flex-col items-center justify-center py-12 gap-4">
+                          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                          <p className="text-sm text-muted-foreground">Loading applications...</p>
+                        </div>
+                      ) : interviews && interviews.length > 0 ? (
+                        interviews.map((item: any, idx) => (
+                          <div 
+                            key={item.id} 
+                            className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-white/5" 
+                            onClick={() => item.status === 'SCHEDULED' || item.status === 'IN_PROGRESS' ? router.push(`/interview/${item.id}`) : null}
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/10 shadow-inner">
+                                {item.company?.charAt(0) || <Briefcase className="w-5 h-5" />}
+                              </div>
+                              <div>
+                                <h4 className="font-bold text-sm">{item.company || 'Tech Company'}</h4>
+                                <p className="text-xs text-muted-foreground">{item.title || 'Role'} • {new Date(item.date).toLocaleDateString()}</p>
+                              </div>
                             </div>
-                            <div>
-                              <h4 className="font-bold text-sm">{item.company}</h4>
-                              <p className="text-xs text-muted-foreground">{item.role} • {item.date}</p>
+                            <div className="flex items-center gap-6">
+                              <div className="hidden md:block text-right">
+                                <p className="text-xs text-muted-foreground mb-1">AI Score</p>
+                                <p className="text-sm font-bold">{item.scores?.technical ? `${item.scores.technical}%` : '--'}</p>
+                              </div>
+                              <div className={cn(
+                                "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                                item.status === 'COMPLETED' && "bg-green-400/10 text-green-400 border border-green-400/20",
+                                (item.status === 'IN_PROGRESS' || item.status === 'SCHEDULED') && "bg-primary/10 text-primary border border-primary/20",
+                                item.status === 'CANCELLED' && "bg-destructive/10 text-destructive border border-destructive/20"
+                              )}>
+                                {item.status?.replace('_', ' ') || 'PENDING'}
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                             </div>
                           </div>
-                          <div className="flex items-center gap-6">
-                            <div className="hidden md:block text-right">
-                              <p className="text-xs text-muted-foreground mb-1">AI Score</p>
-                              <p className="text-sm font-bold">{item.score ? `${item.score}%` : '--'}</p>
-                            </div>
-                            <div className={cn(
-                              "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                              item.status === 'Completed' && "bg-green-400/10 text-green-400 border border-green-400/20",
-                              item.status === 'In Progress' && "bg-primary/10 text-primary border border-primary/20",
-                              item.status === 'Rejected' && "bg-destructive/10 text-destructive border border-destructive/20"
-                            )}>
-                              {item.status}
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                        ))
+                      ) : (
+                        <div className="text-center py-12 space-y-4 opacity-50">
+                          <Briefcase className="w-12 h-12 mx-auto text-muted-foreground" />
+                          <div>
+                            <p className="text-sm font-bold">No Applications Yet</p>
+                            <p className="text-xs text-muted-foreground">Your interview invitations will appear here.</p>
                           </div>
                         </div>
-                      ))}
+                      )}
                     </div>
                   </CardContent>
                 </Card>
