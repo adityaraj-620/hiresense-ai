@@ -428,7 +428,10 @@ export default function CandidateDashboard() {
                       </div>
                     </CardContent>
                   </Card>
-                  <Card className="glass border-white/5 bg-accent/5 hover:bg-accent/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm">
+                  <Card 
+                    onClick={() => router.push('/coding-lab')}
+                    className="glass border-white/5 bg-accent/5 hover:bg-accent/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                  >
                     <CardContent className="p-6">
                       <div className="flex items-center gap-4">
                         <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform shadow-lg shadow-accent/20">
