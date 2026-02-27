@@ -33,9 +33,11 @@ export default function Home() {
                 Start Hiring Now
               </Button>
             </Link>
-            <Button size="lg" variant="outline" className="h-12 px-8 border-white/10 hover:bg-white/5 font-bold">
-              View Demo
-            </Button>
+            <Link href="/signup">
+              <Button size="lg" variant="outline" className="h-12 px-8 border-white/10 hover:bg-white/5 font-bold">
+                View Demo
+              </Button>
+            </Link>
           </div>
 
           <div className="relative group rounded-2xl overflow-hidden border border-white/10 glass shadow-2xl">
