@@ -3,13 +3,9 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 import { 
-  Rocket, 
-  BookOpen, 
   Code, 
-  MessageSquare, 
-  History, 
   ChevronRight,
   TrendingUp,
   Github,
@@ -18,18 +14,11 @@ import {
   Video
 } from 'lucide-react';
 import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
   ResponsiveContainer,
   Radar,
   RadarChart,
   PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis
+  PolarAngleAxis
 } from 'recharts';
 import { useRouter } from 'next/navigation';
 
@@ -118,7 +107,7 @@ export default function CandidateDashboard() {
           <div className="flex-1 space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card 
-                onClick={() => router.push('/interview/mock-123')}
+                onClick={() => router.push('/interview/tech-nova-123')}
                 className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group"
               >
                 <CardContent className="p-6">
@@ -159,7 +148,7 @@ export default function CandidateDashboard() {
               <CardContent>
                 <div className="space-y-4">
                   {mockInterviewHistory.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer">
+                    <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer" onClick={() => item.status === 'In Progress' && router.push(`/interview/${item.company.toLowerCase()}-session`)}>
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary">
                           {item.company.charAt(0)}
@@ -195,5 +184,3 @@ export default function CandidateDashboard() {
     </div>
   );
 }
-
-import { cn } from '@/lib/utils';

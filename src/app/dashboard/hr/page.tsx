@@ -6,16 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { 
   Users, 
   Search, 
-  Filter, 
   Plus, 
-  FileText, 
   Brain, 
   CheckCircle2, 
   Clock, 
-  ExternalLink,
   Code,
   Video
 } from 'lucide-react';
@@ -25,7 +23,7 @@ import { useRouter } from 'next/navigation';
 
 const mockCandidates = [
   {
-    id: '1',
+    id: 'sarah-123',
     name: 'Sarah Johnson',
     email: 'sarah.j@example.com',
     role: 'Full Stack Engineer',
@@ -35,7 +33,7 @@ const mockCandidates = [
     image: 'https://picsum.photos/seed/sarah/100/100'
   },
   {
-    id: '2',
+    id: 'michael-456',
     name: 'Michael Chen',
     email: 'm.chen@example.com',
     role: 'Backend Developer',
@@ -45,7 +43,7 @@ const mockCandidates = [
     image: 'https://picsum.photos/seed/michael/100/100'
   },
   {
-    id: '3',
+    id: 'elena-789',
     name: 'Elena Rodriguez',
     email: 'elena.r@example.com',
     role: 'Frontend Architect',
@@ -70,7 +68,7 @@ export default function HRDashboard() {
           </div>
           <div className="flex items-center gap-3">
             <Button 
-              onClick={() => router.push('/interview/live-room-1')}
+              onClick={() => router.push('/interview/live-room-general')}
               className="btn-glow bg-primary text-background font-bold"
             >
               <Video className="w-4 h-4 mr-2" />
@@ -194,5 +192,3 @@ function StatCard({ title, value, icon, trend }: { title: string, value: string,
     </Card>
   );
 }
-
-import { cn } from '@/lib/utils';

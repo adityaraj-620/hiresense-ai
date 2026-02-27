@@ -1,10 +1,9 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Brain, Code, UserCheck, ShieldCheck, Zap, BarChart3, Video, Globe, Lock } from 'lucide-react';
+import { Brain, Code, UserCheck, ShieldCheck, Zap, BarChart3, Video, Globe, Lock, BrainCircuit } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { BrainCircuit } from 'lucide-react';
 
 export default function Home() {
   const dashboardImg = PlaceHolderImages.find(img => img.id === 'hero-dashboard');
