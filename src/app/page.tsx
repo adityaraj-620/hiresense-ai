@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Brain, Code, UserCheck, ShieldCheck, Zap, Video, Globe, BrainCircuit } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function Home() {
@@ -27,9 +28,11 @@ export default function Home() {
             Automate resumes, evaluate code in real-time, and detect candidate emotions. The enterprise platform that turns interviews into data-driven decisions.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <Button size="lg" className="h-12 px-8 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
-              Start Hiring Now
-            </Button>
+            <Link href="/signup">
+              <Button size="lg" className="h-12 px-8 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
+                Start Hiring Now
+              </Button>
+            </Link>
             <Button size="lg" variant="outline" className="h-12 px-8 border-white/10 hover:bg-white/5 font-bold">
               View Demo
             </Button>
