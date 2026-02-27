@@ -10,8 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Loader2, Briefcase } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useFirestore, useUser } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -29,7 +29,7 @@ export default function NewJobPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const handleCreateJob = async () => {
+  const handleCreateJob = () => {
     if (!user) {
       toast({ variant: "destructive", title: "Error", description: "You must be logged in to create a job post." });
       return;
@@ -54,19 +54,19 @@ export default function NewJobPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    try {
-      await setDoc(jobRef, jobData);
-      toast({ title: "Job Created", description: "Your job post has been published successfully." });
-      router.push('/dashboard/hr');
-    } catch (error: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: jobRef.path,
-        operation: 'create',
-        requestResourceData: jobData
-      }));
-    } finally {
-      setIsLoading(false);
-    }
+    // Correct non-blocking Firestore write initiation
+    setDoc(jobRef, jobData)
+      .catch((error: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: jobRef.path,
+          operation: 'create',
+          requestResourceData: jobData
+        }));
+      });
+
+    // Proceed immediately to provide a responsive experience
+    toast({ title: "Job Created", description: "Your job post has been published successfully." });
+    router.push('/dashboard/hr');
   };
 
   return (

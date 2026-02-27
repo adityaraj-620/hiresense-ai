@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -10,7 +11,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -53,6 +54,7 @@ export default function SignupPage() {
         updatedAt: new Date().toISOString(),
       };
 
+      // Initiation of the write operation (non-blocking)
       setDoc(userDocRef, userData).catch((e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userDocRef.path,
@@ -62,10 +64,10 @@ export default function SignupPage() {
       });
 
       toast({ title: "Account created!", description: "Welcome to HireSense AI." });
+      // Proceed immediately to dashboard, leveraging local cache
       router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Signup Failed", description: error.message });
-    } finally {
       setIsLoading(false);
     }
   };
