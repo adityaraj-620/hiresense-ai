@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect } from 'react';
@@ -18,13 +17,15 @@ import {
   Clock, 
   Code,
   Video,
-  Loader2
+  Loader2,
+  Zap
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { FeatureGrid } from '@/components/shared/feature-grid';
 
 const mockCandidates = [
   {
@@ -71,14 +72,12 @@ export default function HRDashboard() {
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
 
-  // Gating: Redirect if not logged in
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
 
-  // Role Protection: Ensure only HR can see this page
   useEffect(() => {
     if (!isUserLoading && !isDataLoading && user && userData) {
       if (userData.role !== 'HR') {
@@ -87,7 +86,6 @@ export default function HRDashboard() {
     }
   }, [userData, isDataLoading, isUserLoading, user, router]);
 
-  // Show loader while checking auth status or fetching user data
   if (isUserLoading || isDataLoading || !user || !userData || userData.role !== 'HR') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -140,7 +138,7 @@ export default function HRDashboard() {
           <div className="flex items-center justify-between">
             <TabsList className="bg-card border border-white/10">
               <TabsTrigger value="all">All Candidates</TabsTrigger>
-              <TabsTrigger value="interviews">Live Interviews</TabsTrigger>
+              <TabsTrigger value="capabilities">AI Capabilities</TabsTrigger>
               <TabsTrigger value="archived">Archived</TabsTrigger>
             </TabsList>
             
@@ -218,6 +216,16 @@ export default function HRDashboard() {
                 </TableBody>
               </Table>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="capabilities">
+            <div className="space-y-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Zap className="w-5 h-5 text-primary" />
+                <h3 className="text-xl font-headline font-bold">Platform Intelligence Overview</h3>
+              </div>
+              <FeatureGrid />
+            </div>
           </TabsContent>
         </Tabs>
       </main>

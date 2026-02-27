@@ -1,9 +1,8 @@
-
 "use client"
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, LayoutDashboard, User, LogOut, Loader2 } from 'lucide-react';
+import { BrainCircuit, LogOut, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePathname, useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore, useAuth } from '@/firebase';
@@ -66,7 +65,6 @@ export function Navbar() {
               Candidate Hub
             </Link>
           )}
-          <Link href="/#features" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Features</Link>
         </div>
 
         <div className="flex items-center gap-4">

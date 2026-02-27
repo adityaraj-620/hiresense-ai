@@ -1,7 +1,6 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Brain, Code, UserCheck, ShieldCheck, Zap, Video, Globe, BrainCircuit } from 'lucide-react';
+import { BrainCircuit, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -54,49 +53,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Features Grid */}
-      <section id="features" className="py-24 bg-card/30">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-headline font-bold mb-4">Core Intelligence</h2>
-            <p className="text-muted-foreground">The most advanced interview stack ever built.</p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <FeatureCard 
-              icon={<Video className="w-6 h-6 text-primary" />}
-              title="HD Video Interviews"
-              description="Seamless, low-latency video calls built directly into the dashboard for a native recruitment experience."
-            />
-            <FeatureCard 
-              icon={<Brain className="w-6 h-6 text-accent" />}
-              title="AI Resume Parser"
-              description="Extract skills, education, and experience automatically with NLP-driven precision from any PDF or Doc."
-            />
-            <FeatureCard 
-              icon={<Code className="w-6 h-6 text-primary" />}
-              title="Coding Evaluation"
-              description="Real-time analysis of code submissions with time complexity estimation and immediate feedback."
-            />
-            <FeatureCard 
-              icon={<UserCheck className="w-6 h-6 text-accent" />}
-              title="Emotion Detection"
-              description="Monitor engagement and confidence levels during video interviews with advanced computer vision."
-            />
-            <FeatureCard 
-              icon={<Globe className="w-6 h-6 text-primary" />}
-              title="Global Candidate Hub"
-              description="Candidates get a personalized hub to track applications, practice coding, and attend live sessions."
-            />
-            <FeatureCard 
-              icon={<ShieldCheck className="w-6 h-6 text-accent" />}
-              title="Recommendation Engine"
-              description="Get 'Hire' or 'Reject' signals with deep reasoning powered by our proprietary scoring logic."
-            />
-          </div>
-        </div>
-      </section>
-
       <footer className="mt-auto py-12 border-t border-white/5">
         <div className="container mx-auto px-4 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
@@ -107,21 +63,5 @@ export default function Home() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
-  return (
-    <Card className="glass border-white/5 hover:border-primary/50 transition-colors group">
-      <CardContent className="p-8">
-        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-          {icon}
-        </div>
-        <h3 className="text-xl font-headline font-bold mb-3">{title}</h3>
-        <p className="text-muted-foreground leading-relaxed text-sm">
-          {description}
-        </p>
-      </CardContent>
-    </Card>
   );
 }
