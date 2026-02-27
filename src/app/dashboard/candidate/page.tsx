@@ -21,7 +21,8 @@ import {
   Zap,
   LayoutDashboard,
   ExternalLink,
-  CheckCircle2
+  CheckCircle2,
+  User
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -32,7 +33,7 @@ import {
 } from 'recharts';
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
-import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
@@ -58,7 +59,6 @@ export default function CandidateDashboard() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // State for profile editing
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
     firstName: '',
@@ -89,32 +89,40 @@ export default function CandidateDashboard() {
   }, [user, isUserLoading, router]);
 
   useEffect(() => {
-    if (!isUserLoading && !isUserDocLoading && user && userData) {
+    if (userData) {
       if (userData.role !== 'Candidate') {
         router.push('/dashboard/hr');
+        return;
       }
-      setEditData({
+      setEditData(prev => ({
+        ...prev,
         firstName: userData.firstName || '',
-        lastName: userData.lastName || '',
-        githubUrl: profileData?.gitHubUrl || '',
-        linkedinUrl: profileData?.linkedInUrl || ''
-      });
+        lastName: userData.lastName || ''
+      }));
     }
-  }, [userData, profileData, isUserDocLoading, isUserLoading, user, router]);
+  }, [userData, router]);
+
+  useEffect(() => {
+    if (profileData) {
+      setEditData(prev => ({
+        ...prev,
+        githubUrl: profileData.gitHubUrl || '',
+        linkedinUrl: profileData.linkedInUrl || ''
+      }));
+    }
+  }, [profileData]);
 
   const handleSaveProfile = async () => {
-    if (!user || !firestore) return;
+    if (!user || !firestore || !userDocRef || !candidateProfileRef) return;
     setIsSaving(true);
     try {
-      // Update User collection (names)
-      await updateDoc(userDocRef!, {
+      await updateDoc(userDocRef, {
         firstName: editData.firstName,
         lastName: editData.lastName,
         updatedAt: new Date().toISOString()
       });
 
-      // Update or create Candidate Profile
-      await setDoc(candidateProfileRef!, {
+      await setDoc(candidateProfileRef, {
         userId: user.uid,
         firstName: editData.firstName,
         lastName: editData.lastName,
@@ -134,7 +142,7 @@ export default function CandidateDashboard() {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !user || !candidateProfileRef) return;
 
     setIsUploading(true);
     toast({ title: "Uploading Resume", description: "HireSense AI is analyzing your skills..." });
@@ -146,8 +154,7 @@ export default function CandidateDashboard() {
         try {
           const result = await parseResume({ resumeDataUri: base64 });
           
-          // Update profile with extracted info
-          await updateDoc(candidateProfileRef!, {
+          await updateDoc(candidateProfileRef, {
             skills: result.skills,
             experience: result.experience,
             education: result.education,
@@ -159,7 +166,6 @@ export default function CandidateDashboard() {
             description: `Extracted ${result.skills.length} skills from your resume.` 
           });
         } catch (err) {
-          console.error(err);
           toast({ variant: "destructive", title: "AI Analysis Failed", description: "We couldn't process this file automatically." });
         }
       };
@@ -172,24 +178,25 @@ export default function CandidateDashboard() {
     }
   };
 
-  if (isUserLoading || isUserDocLoading || !user || !userData || userData.role !== 'Candidate') {
+  const openUrl = (url?: string) => {
+    if (!url) {
+      toast({ title: "Link not set", description: "Please edit your profile to add this social link." });
+      return;
+    }
+    const formattedUrl = url.startsWith('http') ? url : `https://${url}`;
+    window.open(formattedUrl, '_blank');
+  };
+
+  if (isUserLoading || isUserDocLoading || !user || !userData) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 text-primary animate-spin" />
-          <p className="text-sm text-muted-foreground animate-pulse">Verifying Candidate Hub...</p>
+          <p className="text-sm text-muted-foreground animate-pulse">Syncing Profile...</p>
         </div>
       </div>
     );
   }
-
-  const openUrl = (url?: string) => {
-    if (url) {
-      window.open(url.startsWith('http') ? url : `https://${url}`, '_blank');
-    } else {
-      toast({ title: "Link not set", description: "Please edit your profile to add this social link." });
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -201,7 +208,7 @@ export default function CandidateDashboard() {
               <h1 className="text-3xl font-headline font-bold tracking-tight">Candidate Hub</h1>
               <p className="text-muted-foreground">Welcome back, {userData.firstName}</p>
             </div>
-            <TabsList className="bg-card border border-white/10">
+            <TabsList className="bg-card border border-white/10 p-1">
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <LayoutDashboard className="w-4 h-4" />
                 Overview
@@ -215,13 +222,12 @@ export default function CandidateDashboard() {
 
           <TabsContent value="overview">
             <div className="flex flex-col lg:flex-row gap-8">
-              {/* Sidebar Area */}
               <div className="w-full lg:w-1/3 space-y-6">
-                <Card className="glass border-white/5 overflow-hidden">
-                  <div className="h-24 bg-gradient-to-r from-primary/20 via-accent/20 to-purple-500/20" />
+                <Card className="glass border-white/5 overflow-hidden shadow-xl">
+                  <div className="h-24 bg-gradient-to-r from-primary/30 via-accent/30 to-purple-500/30" />
                   <CardContent className="p-6 text-center -mt-12">
                     <div className="relative inline-block mb-4">
-                      <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-background shadow-xl">
+                      <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-background shadow-2xl bg-card">
                         <img 
                           src={`https://picsum.photos/seed/${user?.uid || 'candidate'}/200/200`} 
                           alt="Avatar" 
@@ -234,33 +240,48 @@ export default function CandidateDashboard() {
                     <h2 className="text-xl font-headline font-bold">
                       {userData.firstName} {userData.lastName}
                     </h2>
-                    <p className="text-sm text-muted-foreground mb-6">Full Stack Developer</p>
+                    <p className="text-xs text-muted-foreground mb-6 uppercase tracking-widest font-bold opacity-70">
+                      Software Developer
+                    </p>
                     
-                    <div className="flex items-center justify-center gap-3 mb-6">
+                    <div className="flex items-center justify-center gap-4 mb-8">
                       <Button 
                         size="icon" 
-                        variant="ghost" 
+                        variant="outline" 
                         onClick={() => openUrl(profileData?.gitHubUrl)}
-                        className="rounded-xl bg-white/5 hover:bg-primary/20 hover:text-primary transition-all"
+                        className={cn(
+                          "rounded-full w-12 h-12 transition-all duration-300",
+                          profileData?.gitHubUrl 
+                            ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary hover:text-background shadow-lg shadow-primary/20" 
+                            : "bg-white/5 border-white/10 text-muted-foreground opacity-50"
+                        )}
+                        title={profileData?.gitHubUrl || "GitHub profile not set"}
                       >
-                        <Github className="w-4 h-4" />
+                        <Github className="w-5 h-5" />
                       </Button>
                       <Button 
                         size="icon" 
-                        variant="ghost" 
+                        variant="outline" 
                         onClick={() => openUrl(profileData?.linkedInUrl)}
-                        className="rounded-xl bg-white/5 hover:bg-accent/20 hover:text-accent transition-all"
+                        className={cn(
+                          "rounded-full w-12 h-12 transition-all duration-300",
+                          profileData?.linkedInUrl 
+                            ? "bg-accent/10 border-accent/30 text-accent hover:bg-accent hover:text-background shadow-lg shadow-accent/20" 
+                            : "bg-white/5 border-white/10 text-muted-foreground opacity-50"
+                        )}
+                        title={profileData?.linkedInUrl || "LinkedIn profile not set"}
                       >
-                        <Linkedin className="w-4 h-4" />
+                        <Linkedin className="w-5 h-5" />
                       </Button>
                       <Button 
                         size="icon" 
-                        variant="ghost" 
+                        variant="outline" 
                         disabled={isUploading}
                         onClick={() => fileInputRef.current?.click()}
-                        className="rounded-xl bg-white/5 hover:bg-purple-500/20 hover:text-purple-400 transition-all"
+                        className="rounded-full w-12 h-12 bg-white/5 border-white/10 hover:border-purple-500/50 hover:text-purple-400 transition-all duration-300"
+                        title="Upload Resume"
                       >
-                        {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                        {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
                       </Button>
                       <input 
                         type="file" 
@@ -273,16 +294,17 @@ export default function CandidateDashboard() {
                     
                     <Dialog open={isEditing} onOpenChange={setIsEditing}>
                       <DialogTrigger asChild>
-                        <Button className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold rounded-xl h-11">
-                          Edit Profile
+                        <Button className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold rounded-xl h-11 flex items-center justify-center gap-2">
+                          <User className="w-4 h-4" />
+                          Update Profiles
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="glass border-white/10 sm:max-w-[425px]">
                         <DialogHeader>
-                          <DialogTitle>Edit Profile</DialogTitle>
-                          <DialogDescription>Update your personal information and social links.</DialogDescription>
+                          <DialogTitle>Profile Information</DialogTitle>
+                          <DialogDescription>Add your profile links so recruiters can find you.</DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
+                        <div className="grid gap-6 py-4">
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                               <Label htmlFor="firstName">First Name</Label>
@@ -290,7 +312,7 @@ export default function CandidateDashboard() {
                                 id="firstName" 
                                 value={editData.firstName} 
                                 onChange={(e) => setEditData({...editData, firstName: e.target.value})}
-                                className="bg-white/5 border-white/10"
+                                className="bg-white/5 border-white/10 focus:border-primary/50"
                               />
                             </div>
                             <div className="space-y-2">
@@ -299,28 +321,32 @@ export default function CandidateDashboard() {
                                 id="lastName" 
                                 value={editData.lastName} 
                                 onChange={(e) => setEditData({...editData, lastName: e.target.value})}
-                                className="bg-white/5 border-white/10"
+                                className="bg-white/5 border-white/10 focus:border-primary/50"
                               />
                             </div>
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="github">GitHub URL</Label>
+                            <Label htmlFor="github" className="flex items-center gap-2">
+                              <Github className="w-4 h-4" /> GitHub URL
+                            </Label>
                             <Input 
                               id="github" 
                               placeholder="github.com/username"
                               value={editData.githubUrl} 
                               onChange={(e) => setEditData({...editData, githubUrl: e.target.value})}
-                              className="bg-white/5 border-white/10"
+                              className="bg-white/5 border-white/10 focus:border-primary/50"
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="linkedin">LinkedIn URL</Label>
+                            <Label htmlFor="linkedin" className="flex items-center gap-2">
+                              <Linkedin className="w-4 h-4" /> LinkedIn URL
+                            </Label>
                             <Input 
                               id="linkedin" 
                               placeholder="linkedin.com/in/username"
                               value={editData.linkedinUrl} 
                               onChange={(e) => setEditData({...editData, linkedinUrl: e.target.value})}
-                              className="bg-white/5 border-white/10"
+                              className="bg-white/5 border-white/10 focus:border-accent/50"
                             />
                           </div>
                         </div>
@@ -331,7 +357,7 @@ export default function CandidateDashboard() {
                             className="bg-primary text-background font-bold w-full h-11"
                           >
                             {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                            Save Changes
+                            Save Profile
                           </Button>
                         </DialogFooter>
                       </DialogContent>
@@ -339,11 +365,11 @@ export default function CandidateDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="glass border-white/5">
+                <Card className="glass border-white/5 shadow-lg">
                   <CardHeader>
                     <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
                       <TrendingUp className="w-4 h-4 text-primary" />
-                      Skill Analytics
+                      Candidate Skills
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0 pb-6 flex justify-center">
@@ -366,16 +392,16 @@ export default function CandidateDashboard() {
                 </Card>
 
                 {profileData?.skills && profileData.skills.length > 0 && (
-                  <Card className="glass border-white/5">
+                  <Card className="glass border-white/5 shadow-sm">
                     <CardHeader>
                       <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-accent" />
-                        AI Detected Skills
+                        AI Verified Skills
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-wrap gap-2">
                       {profileData.skills.map((skill: string, i: number) => (
-                        <div key={i} className="px-2 py-1 rounded-md bg-white/5 text-[10px] font-medium border border-white/5">
+                        <div key={i} className="px-2 py-1 rounded-md bg-white/5 text-[10px] font-medium border border-white/10 hover:bg-accent/10 transition-colors">
                           {skill}
                         </div>
                       ))}
@@ -384,34 +410,33 @@ export default function CandidateDashboard() {
                 )}
               </div>
 
-              {/* Main Content Area */}
               <div className="flex-1 space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Card 
                     onClick={() => router.push('/interview/live-session-123')}
-                    className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-all cursor-pointer group hover:scale-[1.02]"
+                    className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
                   >
                     <CardContent className="p-6">
                       <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform">
+                        <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
                           <Video className="w-6 h-6" />
                         </div>
                         <div>
-                          <h3 className="font-headline font-bold">Join Live Interview</h3>
-                          <p className="text-xs text-muted-foreground">Active session waiting for you</p>
+                          <h3 className="font-headline font-bold">Live Room</h3>
+                          <p className="text-xs text-muted-foreground">Join scheduled interviews</p>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
-                  <Card className="glass border-white/5 bg-accent/5 hover:bg-accent/10 transition-all cursor-pointer group hover:scale-[1.02]">
+                  <Card className="glass border-white/5 bg-accent/5 hover:bg-accent/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm">
                     <CardContent className="p-6">
                       <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform">
+                        <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform shadow-lg shadow-accent/20">
                           <Code className="w-6 h-6" />
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Coding Lab</h3>
-                          <p className="text-xs text-muted-foreground">Solve real-world challenges</p>
+                          <p className="text-xs text-muted-foreground">Solve technical challenges</p>
                         </div>
                       </div>
                     </CardContent>
@@ -421,17 +446,17 @@ export default function CandidateDashboard() {
                 <Card className="glass border-white/5 shadow-sm">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
-                      <CardTitle className="font-headline font-bold">Recent Interviews</CardTitle>
-                      <CardDescription>Your performance across applications</CardDescription>
+                      <CardTitle className="font-headline font-bold">Application Status</CardTitle>
+                      <CardDescription>Track your active hiring pipelines</CardDescription>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 hover:bg-primary/10">View All</Button>
+                    <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 hover:bg-primary/10">Manage</Button>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       {mockInterviewHistory.map((item, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer" onClick={() => item.status === 'In Progress' && router.push(`/interview/${item.company.toLowerCase()}-session`)}>
+                        <div key={idx} className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-white/5" onClick={() => item.status === 'In Progress' && router.push(`/interview/${item.company.toLowerCase()}-session`)}>
                           <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/5 shadow-inner">
+                            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/10 shadow-inner">
                               {item.company.charAt(0)}
                             </div>
                             <div>
@@ -467,7 +492,7 @@ export default function CandidateDashboard() {
             <div className="space-y-6">
               <div className="flex items-center gap-2 mb-4">
                 <Zap className="w-5 h-5 text-accent" />
-                <h3 className="text-xl font-headline font-bold">How We Evaluate Your Skills</h3>
+                <h3 className="text-xl font-headline font-bold">Platform Intelligence</h3>
               </div>
               <FeatureGrid />
             </div>
