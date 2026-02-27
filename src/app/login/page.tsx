@@ -75,17 +75,18 @@ export default function LoginPage() {
   };
 
   const handleForgotPassword = async () => {
-    if (!forgotEmail) {
+    const trimmedEmail = forgotEmail.trim();
+    if (!trimmedEmail) {
       toast({ variant: "destructive", title: "Error", description: "Please enter your email address." });
       return;
     }
 
     setIsForgotLoading(true);
     try {
-      await sendPasswordResetEmail(auth, forgotEmail);
+      await sendPasswordResetEmail(auth, trimmedEmail);
       toast({ 
         title: "Reset Link Sent", 
-        description: "Check your email for instructions to reset your password." 
+        description: "If an account exists for this email, a reset link has been sent. Please check your Inbox and Spam folders." 
       });
       setIsForgotOpen(false);
       setForgotEmail('');
