@@ -15,11 +15,14 @@ import {
   CheckCircle2, 
   Clock, 
   Code,
-  Video
+  Video,
+  Loader2
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
+import { useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const mockCandidates = [
   {
@@ -56,6 +59,22 @@ const mockCandidates = [
 
 export default function HRDashboard() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(user.firestore, 'users', user.uid);
+  }, [user]);
+
+  const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -63,12 +82,14 @@ export default function HRDashboard() {
       <main className="container mx-auto px-4 pt-24 pb-12">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-headline font-bold">HR Workspace</h1>
+            <h1 className="text-3xl font-headline font-bold">
+              {isDataLoading ? "HR Workspace" : `Welcome, ${userData?.firstName || 'HR Manager'}`}
+            </h1>
             <p className="text-muted-foreground">Manage your talent pipeline with AI insights.</p>
           </div>
           <div className="flex items-center gap-3">
             <Button 
-              onClick={() => router.push('/interview/live-room-general')}
+              onClick={() => router.push('/interview/hr-live-room')}
               className="btn-glow bg-primary text-background font-bold"
             >
               <Video className="w-4 h-4 mr-2" />

@@ -1,7 +1,7 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Brain, Code, UserCheck, ShieldCheck, Zap, BarChart3, Video, Globe, Lock, BrainCircuit } from 'lucide-react';
+import { Brain, Code, UserCheck, ShieldCheck, Zap, Video, Globe, BrainCircuit } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
@@ -60,7 +60,7 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard 
               icon={<Video className="w-6 h-6 text-primary" />}
-              title="Live HD Video Interviews"
+              title="HD Video Interviews"
               description="Seamless, low-latency video calls built directly into the dashboard for a native recruitment experience."
             />
             <FeatureCard 

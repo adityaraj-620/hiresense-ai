@@ -11,7 +11,8 @@ import {
   Github,
   Linkedin,
   Upload,
-  Video
+  Video,
+  Loader2
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -21,6 +22,8 @@ import {
   PolarAngleAxis
 } from 'recharts';
 import { useRouter } from 'next/navigation';
+import { useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const mockSkillData = [
   { subject: 'Frontend', A: 120, fullMark: 150 },
@@ -38,6 +41,22 @@ const mockInterviewHistory = [
 
 export default function CandidateDashboard() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(user.firestore, 'users', user.uid);
+  }, [user]);
+
+  const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -51,12 +70,14 @@ export default function CandidateDashboard() {
               <CardContent className="p-6 text-center">
                 <div className="relative inline-block mb-4">
                   <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-primary/50 p-1">
-                    <img src="https://picsum.photos/seed/candidate/200/200" alt="Avatar" className="w-full h-full rounded-full" />
+                    <img src={`https://picsum.photos/seed/${user?.uid || 'candidate'}/200/200`} alt="Avatar" className="w-full h-full rounded-full" />
                   </div>
                   <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full border-4 border-background" />
                 </div>
-                <h2 className="text-xl font-headline font-bold">Alex Rivera</h2>
-                <p className="text-sm text-muted-foreground mb-6">Full Stack Developer | 5 Years Experience</p>
+                <h2 className="text-xl font-headline font-bold">
+                  {isDataLoading ? "Loading..." : userData ? `${userData.firstName} ${userData.lastName}` : "Candidate Name"}
+                </h2>
+                <p className="text-sm text-muted-foreground mb-6">{userData?.role || 'Full Stack Developer'}</p>
                 
                 <div className="flex items-center justify-center gap-4 mb-6">
                   <Button size="icon" variant="ghost" className="rounded-full bg-white/5 hover:bg-white/10">
@@ -107,7 +128,7 @@ export default function CandidateDashboard() {
           <div className="flex-1 space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card 
-                onClick={() => router.push('/interview/tech-nova-123')}
+                onClick={() => router.push('/interview/live-session-123')}
                 className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group"
               >
                 <CardContent className="p-6">
@@ -117,7 +138,7 @@ export default function CandidateDashboard() {
                     </div>
                     <div>
                       <h3 className="font-headline font-bold">Join Live Interview</h3>
-                      <p className="text-xs text-muted-foreground">TechNova interview starting now</p>
+                      <p className="text-xs text-muted-foreground">Active session waiting for you</p>
                     </div>
                   </div>
                 </CardContent>
