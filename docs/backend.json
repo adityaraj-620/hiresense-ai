@@ -84,6 +84,14 @@
           "type": "string",
           "description": "The salary range for the position."
         },
+        "codingQuestion": {
+          "type": "string",
+          "description": "The specific coding challenge associated with this job."
+        },
+        "codingQuestionTitle": {
+          "type": "string",
+          "description": "The title of the coding challenge."
+        },
         "status": {
           "type": "string",
           "description": "Current status of the job post (e.g., 'Open', 'Closed').",

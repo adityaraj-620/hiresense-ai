@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Briefcase, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Briefcase, AlertCircle, Code } from 'lucide-react';
 import Link from 'next/link';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
@@ -17,12 +17,15 @@ import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function NewJobPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [salaryRange, setSalaryRange] = useState('');
+  const [codingQuestionTitle, setCodingQuestionTitle] = useState('');
+  const [codingQuestion, setCodingQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
   const { user, isUserLoading } = useUser();
@@ -62,6 +65,8 @@ export default function NewJobPage() {
       description,
       location,
       salaryRange,
+      codingQuestionTitle,
+      codingQuestion,
       status: 'Open',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -69,7 +74,7 @@ export default function NewJobPage() {
 
     setDoc(jobRef, jobData)
       .then(() => {
-        toast({ title: "Job Created", description: "Your job post has been published successfully." });
+        toast({ title: "Job Created", description: "Your job post and coding task have been published." });
         router.push('/dashboard/hr');
       })
       .catch((error: any) => {
@@ -96,7 +101,7 @@ export default function NewJobPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       <main className="flex-1 container mx-auto px-4 pt-24 pb-12 flex justify-center">
-        <div className="w-full max-w-2xl space-y-6">
+        <div className="w-full max-w-3xl space-y-6">
           <Link href="/dashboard/hr" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit">
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
@@ -120,55 +125,98 @@ export default function NewJobPage() {
                 </div>
               </div>
               <CardTitle className="text-2xl font-headline font-bold text-foreground">Post a New Job</CardTitle>
-              <CardDescription className="text-muted-foreground">Fill in the details to find your next great hire.</CardDescription>
+              <CardDescription className="text-muted-foreground">Define the role and add an AI-evaluated coding task.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title" className="text-foreground">Job Title</Label>
-                <Input 
-                  id="title" 
-                  disabled={isNotHR || isLoading}
-                  value={title} 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  placeholder="e.g. Senior Full Stack Engineer" 
-                  className="bg-white/5 border-white/10 text-foreground" 
-                />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="location" className="text-foreground">Location</Label>
-                  <Input 
-                    id="location" 
-                    disabled={isNotHR || isLoading}
-                    value={location} 
-                    onChange={(e) => setLocation(e.target.value)} 
-                    placeholder="e.g. Remote, New York, NY" 
-                    className="bg-white/5 border-white/10 text-foreground" 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="salary" className="text-foreground">Salary Range</Label>
-                  <Input 
-                    id="salary" 
-                    disabled={isNotHR || isLoading}
-                    value={salaryRange} 
-                    onChange={(e) => setSalaryRange(e.target.value)} 
-                    placeholder="e.g. $120k - $160k" 
-                    className="bg-white/5 border-white/10 text-foreground" 
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description" className="text-foreground">Job Description</Label>
-                <Textarea 
-                  id="description" 
-                  disabled={isNotHR || isLoading}
-                  value={description} 
-                  onChange={(e) => setDescription(e.target.value)} 
-                  placeholder="Describe the role, responsibilities, and requirements..." 
-                  className="bg-white/5 border-white/10 min-h-[150px] text-foreground" 
-                />
-              </div>
+            <CardContent>
+              <Tabs defaultValue="details" className="space-y-6">
+                <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/10">
+                  <TabsTrigger value="details">Job Details</TabsTrigger>
+                  <TabsTrigger value="coding" className="flex items-center gap-2">
+                    <Code className="w-4 h-4" />
+                    Coding Task
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="details" className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">Job Title</Label>
+                    <Input 
+                      id="title" 
+                      disabled={isNotHR || isLoading}
+                      value={title} 
+                      onChange={(e) => setTitle(e.target.value)} 
+                      placeholder="e.g. Senior Full Stack Engineer" 
+                      className="bg-white/5 border-white/10" 
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="location">Location</Label>
+                      <Input 
+                        id="location" 
+                        disabled={isNotHR || isLoading}
+                        value={location} 
+                        onChange={(e) => setLocation(e.target.value)} 
+                        placeholder="e.g. Remote, New York" 
+                        className="bg-white/5 border-white/10" 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="salary">Salary Range</Label>
+                      <Input 
+                        id="salary" 
+                        disabled={isNotHR || isLoading}
+                        value={salaryRange} 
+                        onChange={(e) => setSalaryRange(e.target.value)} 
+                        placeholder="e.g. $120k - $160k" 
+                        className="bg-white/5 border-white/10" 
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Job Description</Label>
+                    <Textarea 
+                      id="description" 
+                      disabled={isNotHR || isLoading}
+                      value={description} 
+                      onChange={(e) => setDescription(e.target.value)} 
+                      placeholder="Describe the role..." 
+                      className="bg-white/5 border-white/10 min-h-[150px]" 
+                    />
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="coding" className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="taskTitle">Task Title</Label>
+                    <Input 
+                      id="taskTitle" 
+                      disabled={isNotHR || isLoading}
+                      value={codingQuestionTitle} 
+                      onChange={(e) => setCodingQuestionTitle(e.target.value)} 
+                      placeholder="e.g. Two Sum Implementation" 
+                      className="bg-white/5 border-white/10" 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="taskDesc">Coding Challenge Description</Label>
+                    <Textarea 
+                      id="taskDesc" 
+                      disabled={isNotHR || isLoading}
+                      value={codingQuestion} 
+                      onChange={(e) => setCodingQuestion(e.target.value)} 
+                      placeholder="Explain the coding problem the candidate needs to solve..." 
+                      className="bg-white/5 border-white/10 min-h-[200px] font-mono" 
+                    />
+                  </div>
+                  <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
+                    <p className="text-xs text-primary font-medium flex items-center gap-2">
+                      <Code className="w-3 h-3" />
+                      Our AI will automatically evaluate submissions against this description.
+                    </p>
+                  </div>
+                </TabsContent>
+              </Tabs>
             </CardContent>
             <CardFooter>
               <Button 

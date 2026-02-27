@@ -1,6 +1,8 @@
+
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,22 +18,32 @@ import {
   AlertCircle, 
   Clock, 
   ArrowLeft,
-  ChevronRight
+  ChevronRight,
+  Brain
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { codeAnalysisAndFeedback, CodeAnalysisAndFeedbackOutput } from '@/ai/flows/code-analysis-and-feedback-flow';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
-export default function CodingLabPage() {
+function CodingLabContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const jobId = searchParams.get('jobId');
   const { user, isUserLoading } = useUser();
+  const db = useFirestore();
   const { toast } = useToast();
   
-  const [code, setCode] = useState<string>(`// Write your solution here\nfunction twoSum(nums, target) {\n  const map = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const complement = target - nums[i];\n    if (map.has(complement)) {\n      return [map.get(complement), i];\n    }\n    map.set(nums[i], i);\n  }\n  return [];\n}`);
+  const [code, setCode] = useState<string>(`// Write your solution here\nfunction solve() {\n  \n}`);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<CodeAnalysisAndFeedbackOutput | null>(null);
+
+  const jobDocRef = useMemoFirebase(() => {
+    if (!jobId || !db) return null;
+    return doc(db, 'jobs', jobId);
+  }, [jobId, db]);
+
+  const { data: jobData, isLoading: isJobLoading } = useDoc(jobDocRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -49,9 +61,11 @@ export default function CodingLabPage() {
     setFeedback(null);
     
     try {
-      const result = await codeAnalysisAndFeedback({ code });
+      // If there's a specific question, we pass it to the AI for better context
+      const promptContext = jobData?.codingQuestion ? `Task: ${jobData.codingQuestion}\n\nSubmission: ${code}` : code;
+      const result = await codeAnalysisAndFeedback({ code: promptContext });
       setFeedback(result);
-      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your code." });
+      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your solution." });
     } catch (error) {
       console.error(error);
       toast({ variant: "destructive", title: "Analysis Failed", description: "The AI engine encountered an error." });
@@ -84,8 +98,12 @@ export default function CodingLabPage() {
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-headline font-bold">Coding Lab</h1>
-                <p className="text-sm text-muted-foreground">Practice and get AI feedback on your algorithms.</p>
+                <h1 className="text-2xl font-headline font-bold">
+                  {jobData ? `Task: ${jobData.codingQuestionTitle || 'Job Assignment'}` : 'Coding Lab'}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {jobData ? `For ${jobData.title}` : 'Practice and get AI feedback on your algorithms.'}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -107,7 +125,21 @@ export default function CodingLabPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-250px)]">
+          {jobData?.codingQuestion && (
+            <Card className="glass border-primary/20 bg-primary/5">
+              <CardContent className="p-4 flex items-start gap-4">
+                <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                  <Brain className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-primary">HR Task Requirements</h4>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{jobData.codingQuestion}</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-320px)]">
             {/* Editor Side */}
             <Card className="glass border-white/5 flex flex-col overflow-hidden shadow-2xl">
               <div className="p-4 border-b border-white/5 bg-white/5 flex items-center justify-between">
@@ -244,16 +276,14 @@ export default function CodingLabPage() {
   );
 }
 
-function Brain({ className }: { className?: string }) {
+export default function CodingLabPage() {
   return (
-    <svg 
-      className={className}
-      fill="none" 
-      viewBox="0 0 24 24" 
-      stroke="currentColor" 
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-    </svg>
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      </div>
+    }>
+      <CodingLabContent />
+    </Suspense>
   );
 }
