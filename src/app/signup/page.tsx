@@ -67,12 +67,12 @@ export default function SignupPage() {
       router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
     } catch (error: any) {
       console.error(error);
+      setIsLoading(false);
       let message = "Signup failed. Please try again.";
       if (error.code === 'auth/email-already-in-use') {
         message = "This email is already associated with an account.";
       }
       toast({ variant: "destructive", title: "Signup Failed", description: message });
-      setIsLoading(false);
     }
   };
 
@@ -111,11 +111,17 @@ export default function SignupPage() {
       }
     } catch (error: any) {
       console.error(error);
+      setIsLoading(false);
+
+      if (error.code === 'auth/popup-closed-by-user') {
+        // Just stop loading if they closed the popup intentionally
+        return;
+      }
+
       let message = error.message || "Social sign-up failed.";
       
-      // Handle the specific "operation-not-allowed" error with clear instructions
       if (error.code === 'auth/operation-not-allowed') {
-        message = "This sign-in method (Google/GitHub) is not enabled. To fix this, please go to your Firebase Console > Authentication > Sign-in method and enable the provider.";
+        message = "This login method is not yet enabled in the Firebase Console.";
       }
       
       toast({ 
@@ -123,7 +129,6 @@ export default function SignupPage() {
         title: "Authentication Failed", 
         description: message 
       });
-      setIsLoading(false);
     }
   };
 
