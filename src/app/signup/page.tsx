@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -123,7 +122,7 @@ export default function SignupPage() {
       console.error(error);
       let message = error.message || "Social sign-up failed.";
       if (error.code === 'auth/operation-not-allowed') {
-        message = "This sign-in method is not enabled in the Firebase Console.";
+        message = "This sign-in method is not enabled in the Firebase Console. Please enable Google or GitHub in Authentication > Sign-in method.";
       }
       toast({ variant: "destructive", title: "Auth Error", description: message });
       setIsLoading(false);
@@ -140,7 +139,7 @@ export default function SignupPage() {
         Back to home
       </Link>
 
-      <Card className="w-full max-w-lg glass border-white/10 shadow-2xl">
+      <Card className="w-full max-lg glass border-white/10 shadow-2xl">
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-4">
             <div className="p-3 rounded-2xl bg-gradient-to-br from-primary to-accent">

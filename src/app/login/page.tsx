@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -95,7 +94,6 @@ export default function LoginPage() {
           router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
         }
       } else {
-        // First time social login - register them with the role of the active tab
         const nameParts = user.displayName?.split(' ') || ['User', ''];
         const userData = {
           id: user.uid,
@@ -115,7 +113,7 @@ export default function LoginPage() {
       console.error(error);
       let message = error.message || "Failed to sign in.";
       if (error.code === 'auth/operation-not-allowed') {
-        message = "This sign-in method is not enabled in the Firebase Console. Please contact the administrator.";
+        message = "This sign-in method is not enabled in the Firebase Console. Please go to Authentication > Sign-in method and enable Google or GitHub.";
       }
       toast({ variant: "destructive", title: "Authentication Failed", description: message });
       setIsLoading(false);
