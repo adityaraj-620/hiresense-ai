@@ -4,6 +4,7 @@ import { BrainCircuit, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { FeatureGrid } from '@/components/shared/feature-grid';
 
 export default function Home() {
   const dashboardImg = PlaceHolderImages.find(img => img.id === 'hero-dashboard');
@@ -39,7 +40,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="relative group rounded-2xl overflow-hidden border border-white/10 glass shadow-2xl">
+          <div className="relative group rounded-2xl overflow-hidden border border-white/10 glass shadow-2xl mb-24">
             <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
             <Image
               src={dashboardImg?.imageUrl || 'https://picsum.photos/seed/hiresense-dashboard/1200/800'}
@@ -49,6 +50,15 @@ export default function Home() {
               className="w-full h-auto opacity-80 group-hover:scale-105 transition-transform duration-700"
               data-ai-hint="dashboard analytics"
             />
+          </div>
+
+          {/* Features Section */}
+          <div className="py-12">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-headline font-bold mb-4">Powerful Features for Modern Teams</h2>
+              <p className="text-muted-foreground max-w-xl mx-auto">Everything you need to streamline your recruitment process with the power of Generative AI.</p>
+            </div>
+            <FeatureGrid />
           </div>
         </div>
       </section>
