@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BrainCircuit, ArrowLeft, Loader2, User, Building2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { BrainCircuit, ArrowLeft, Loader2, User, Building2, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
 import { 
@@ -14,6 +15,7 @@ import {
   GoogleAuthProvider, 
   GithubAuthProvider, 
   signInWithPopup,
+  sendPasswordResetEmail,
   type AuthProvider
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -23,7 +25,10 @@ import { useToast } from '@/hooks/use-toast';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isForgotLoading, setIsForgotLoading] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'Candidate' | 'HR'>('Candidate');
   
   const auth = useAuth();
@@ -66,6 +71,33 @@ export default function LoginPage() {
       console.error(error);
       toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
       setIsLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!forgotEmail) {
+      toast({ variant: "destructive", title: "Error", description: "Please enter your email address." });
+      return;
+    }
+
+    setIsForgotLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, forgotEmail);
+      toast({ 
+        title: "Reset Link Sent", 
+        description: "Check your email for instructions to reset your password." 
+      });
+      setIsForgotOpen(false);
+      setForgotEmail('');
+    } catch (error: any) {
+      console.error(error);
+      let message = "Failed to send reset email.";
+      if (error.code === 'auth/user-not-found') {
+        message = "No account found with this email.";
+      }
+      toast({ variant: "destructive", title: "Error", description: message });
+    } finally {
+      setIsForgotLoading(false);
     }
   };
 
@@ -114,7 +146,6 @@ export default function LoginPage() {
       setIsLoading(false);
 
       if (error.code === 'auth/popup-closed-by-user') {
-        // User closed the popup, no need for a big error toast
         return;
       }
 
@@ -181,7 +212,54 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                  <Dialog open={isForgotOpen} onOpenChange={setIsForgotOpen}>
+                    <DialogTrigger asChild>
+                      <button className="text-xs text-primary hover:underline bg-transparent border-none p-0 cursor-pointer">
+                        Forgot password?
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="glass border-white/10">
+                      <DialogHeader>
+                        <DialogTitle>Reset Password</DialogTitle>
+                        <DialogDescription>
+                          Enter your email address and we'll send you a link to reset your password.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="forgot-email">Email Address</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input 
+                              id="forgot-email" 
+                              type="email" 
+                              value={forgotEmail}
+                              onChange={(e) => setForgotEmail(e.target.value)}
+                              placeholder="name@example.com"
+                              className="bg-white/5 border-white/10 pl-10"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => setIsForgotOpen(false)}
+                          className="border-white/10"
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          onClick={handleForgotPassword}
+                          disabled={isForgotLoading}
+                          className="bg-primary text-background font-bold"
+                        >
+                          {isForgotLoading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                          Send Reset Link
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
                 <Input 
                   id="password" 
