@@ -37,6 +37,11 @@ export default function SignupPage() {
       return;
     }
 
+    if (role === 'HR' && !company) {
+      toast({ variant: "destructive", title: "Error", description: "Company name is required for recruiters." });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -54,7 +59,7 @@ export default function SignupPage() {
         updatedAt: new Date().toISOString(),
       };
 
-      // Initiation of the write operation (non-blocking)
+      // Background write operation
       setDoc(userDocRef, userData).catch((e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userDocRef.path,
@@ -63,11 +68,15 @@ export default function SignupPage() {
         }));
       });
 
-      toast({ title: "Account created!", description: "Welcome to HireSense AI." });
-      // Proceed immediately to dashboard, leveraging local cache
+      toast({ title: "Account created!", description: `Welcome to HireSense AI, ${firstName}!` });
       router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Signup Failed", description: error.message });
+      console.error(error);
+      let message = "Signup failed. Please try again.";
+      if (error.code === 'auth/email-already-in-use') {
+        message = "This email is already associated with an account. Each user can only have one role.";
+      }
+      toast({ variant: "destructive", title: "Signup Failed", description: message });
       setIsLoading(false);
     }
   };
@@ -94,14 +103,14 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-3">
-            <Label>I am a...</Label>
+            <Label className="text-foreground font-semibold">I am a...</Label>
             <div className="grid grid-cols-2 gap-4">
               <button 
                 onClick={() => setRole('Candidate')}
                 className={cn(
                   "p-4 rounded-xl border flex flex-col items-center gap-2 transition-all",
                   role === 'Candidate' 
-                    ? "border-primary bg-primary/10 text-primary" 
+                    ? "border-primary bg-primary/10 text-primary shadow-[0_0_15px_rgba(156,225,255,0.2)]" 
                     : "border-white/10 hover:border-white/20 hover:bg-white/5"
                 )}
               >
@@ -113,7 +122,7 @@ export default function SignupPage() {
                 className={cn(
                   "p-4 rounded-xl border flex flex-col items-center gap-2 transition-all",
                   role === 'HR' 
-                    ? "border-accent bg-accent/10 text-accent" 
+                    ? "border-accent bg-accent/10 text-accent shadow-[0_0_15px_rgba(153,255,255,0.2)]" 
                     : "border-white/10 hover:border-white/20 hover:bg-white/5"
                 )}
               >
@@ -159,7 +168,7 @@ export default function SignupPage() {
             className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2"
           >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Create Account
+            Create Account as {role}
           </Button>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-white/5 pt-6">

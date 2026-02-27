@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -5,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BrainCircuit, ArrowLeft, Loader2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BrainCircuit, ArrowLeft, Loader2, User, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -17,6 +19,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'Candidate' | 'HR'>('Candidate');
   
   const auth = useAuth();
   const db = useFirestore();
@@ -36,15 +39,29 @@ export default function LoginPage() {
 
       const userDoc = await getDoc(doc(db, 'users', user.uid));
       if (userDoc.exists()) {
-        const role = userDoc.data().role;
+        const userData = userDoc.data();
+        const role = userData.role;
+
+        // Verify if the user is logging into the correct "part" of the app
+        if (role !== activeTab) {
+          toast({ 
+            variant: "destructive", 
+            title: "Incorrect Role", 
+            description: `This account is registered as a ${role}. Please log in using the ${role} tab.` 
+          });
+          setIsLoading(false);
+          return;
+        }
+
+        toast({ title: "Welcome back!", description: `Logged in as ${role}.` });
         router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       } else {
+        // Fallback for unexpected cases
         router.push('/dashboard/candidate');
       }
-      toast({ title: "Welcome back!", description: "Successfully logged in." });
     } catch (error: any) {
+      console.error(error);
       toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
-    } finally {
       setIsLoading(false);
     }
   };
@@ -66,30 +83,61 @@ export default function LoginPage() {
               <BrainCircuit className="w-8 h-8 text-background" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-headline font-bold">Welcome Back</CardTitle>
-          <CardDescription>Enter your credentials to access your dashboard</CardDescription>
+          <CardTitle className="text-2xl font-headline font-bold">Sign In</CardTitle>
+          <CardDescription>Select your portal and enter your credentials</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className="bg-white/5 border-white/10" />
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
-              <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
+        
+        <CardContent className="space-y-6">
+          <Tabs defaultValue="Candidate" className="w-full" onValueChange={(v) => setActiveTab(v as any)}>
+            <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/10">
+              <TabsTrigger value="Candidate" className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                Candidate
+              </TabsTrigger>
+              <TabsTrigger value="HR" className="flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Recruiter
+              </TabsTrigger>
+            </TabsList>
+            
+            <div className="mt-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input 
+                  id="email" 
+                  type="email" 
+                  value={email} 
+                  onChange={(e) => setEmail(e.target.value)} 
+                  placeholder={activeTab === 'Candidate' ? "you@example.com" : "name@company.com"} 
+                  className="bg-white/5 border-white/10" 
+                />
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Password</Label>
+                  <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                </div>
+                <Input 
+                  id="password" 
+                  type="password" 
+                  value={password} 
+                  onChange={(e) => setPassword(e.target.value)} 
+                  className="bg-white/5 border-white/10" 
+                />
+              </div>
             </div>
-            <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white/5 border-white/10" />
-          </div>
+          </Tabs>
+
           <Button 
             disabled={isLoading}
             onClick={handleLogin}
-            className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2"
+            className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11"
           >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Sign In
+            Sign In as {activeTab}
           </Button>
         </CardContent>
+
         <CardFooter className="flex flex-col space-y-4">
           <div className="relative w-full">
             <div className="absolute inset-0 flex items-center">
@@ -100,8 +148,8 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 w-full">
-            <Button variant="outline" className="border-white/10 hover:bg-white/5">Google</Button>
-            <Button variant="outline" className="border-white/10 hover:bg-white/5">GitHub</Button>
+            <Button variant="outline" className="border-white/10 hover:bg-white/5 h-10">Google</Button>
+            <Button variant="outline" className="border-white/10 hover:bg-white/5 h-10">GitHub</Button>
           </div>
           <p className="text-sm text-muted-foreground text-center">
             Don't have an account?{' '}
