@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect } from 'react';
@@ -79,13 +80,15 @@ export default function HRDashboard() {
 
   // Role Protection: Ensure only HR can see this page
   useEffect(() => {
-    if (!isUserLoading && !isDataLoading && user && userData && userData.role !== 'HR') {
-      router.push('/dashboard/candidate');
+    if (!isUserLoading && !isDataLoading && user && userData) {
+      if (userData.role !== 'HR') {
+        router.push('/dashboard/candidate');
+      }
     }
   }, [userData, isDataLoading, isUserLoading, user, router]);
 
   // Show loader while checking auth status or fetching user data
-  if (isUserLoading || isDataLoading || !user || (userData && userData.role !== 'HR')) {
+  if (isUserLoading || isDataLoading || !user || !userData || userData.role !== 'HR') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">

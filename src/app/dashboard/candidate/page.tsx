@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect } from 'react';
@@ -61,13 +62,15 @@ export default function CandidateDashboard() {
 
   // Role Protection: Ensure only Candidates can see this page
   useEffect(() => {
-    if (!isUserLoading && !isDataLoading && user && userData && userData.role !== 'Candidate') {
-      router.push('/dashboard/hr');
+    if (!isUserLoading && !isDataLoading && user && userData) {
+      if (userData.role !== 'Candidate') {
+        router.push('/dashboard/hr');
+      }
     }
   }, [userData, isDataLoading, isUserLoading, user, router]);
 
   // Show loader while checking auth status or fetching user data
-  if (isUserLoading || isDataLoading || !user || (userData && userData.role !== 'Candidate')) {
+  if (isUserLoading || isDataLoading || !user || !userData || userData.role !== 'Candidate') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
