@@ -49,8 +49,8 @@ export default function SignupPage() {
         firstName,
         lastName,
         company: role === 'HR' ? company : null,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
 
       setDoc(userDocRef, userData).catch((e) => {

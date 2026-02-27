@@ -1,9 +1,10 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Brain, Code, UserCheck, ShieldCheck, Zap, BarChart3 } from 'lucide-react';
+import { Brain, Code, UserCheck, ShieldCheck, Zap, BarChart3, Video, Globe, Lock } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { BrainCircuit } from 'lucide-react';
 
 export default function Home() {
   const dashboardImg = PlaceHolderImages.find(img => img.id === 'hero-dashboard');
@@ -59,34 +60,34 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard 
-              icon={<Brain className="w-6 h-6 text-primary" />}
+              icon={<Video className="w-6 h-6 text-primary" />}
+              title="Live HD Video Interviews"
+              description="Seamless, low-latency video calls built directly into the dashboard for a native recruitment experience."
+            />
+            <FeatureCard 
+              icon={<Brain className="w-6 h-6 text-accent" />}
               title="AI Resume Parser"
-              description="Extract skills, education, and experience automatically with NLP-driven precision."
+              description="Extract skills, education, and experience automatically with NLP-driven precision from any PDF or Doc."
             />
             <FeatureCard 
-              icon={<Code className="w-6 h-6 text-accent" />}
+              icon={<Code className="w-6 h-6 text-primary" />}
               title="Coding Evaluation"
-              description="Real-time analysis of code submissions with time complexity estimation and feedback."
+              description="Real-time analysis of code submissions with time complexity estimation and immediate feedback."
             />
             <FeatureCard 
-              icon={<UserCheck className="w-6 h-6 text-primary" />}
+              icon={<UserCheck className="w-6 h-6 text-accent" />}
               title="Emotion Detection"
-              description="Monitor engagement and confidence levels during video interviews with computer vision."
+              description="Monitor engagement and confidence levels during video interviews with advanced computer vision."
             />
             <FeatureCard 
-              icon={<BarChart3 className="w-6 h-6 text-accent" />}
-              title="Adaptive Engine"
-              description="Interview difficulty adjusts dynamically based on the candidate's real-time performance."
-            />
-            <FeatureCard 
-              icon={<ShieldCheck className="w-6 h-6 text-primary" />}
-              title="Recommendation Engine"
-              description="Get 'Hire' or 'Reject' signals with deep reasoning powered by our proprietary scoring."
+              icon={<Globe className="w-6 h-6 text-primary" />}
+              title="Global Candidate Hub"
+              description="Candidates get a personalized hub to track applications, practice coding, and attend live sessions."
             />
             <FeatureCard 
               icon={<ShieldCheck className="w-6 h-6 text-accent" />}
-              title="Enterprise Auth"
-              description="Role-based access control with secure JWT authentication and company-level controls."
+              title="Recommendation Engine"
+              description="Get 'Hire' or 'Reject' signals with deep reasoning powered by our proprietary scoring logic."
             />
           </div>
         </div>
@@ -120,5 +121,3 @@ function FeatureCard({ icon, title, description }: { icon: React.ReactNode, titl
     </Card>
   );
 }
-
-import { BrainCircuit } from 'lucide-react';

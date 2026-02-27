@@ -24,10 +24,13 @@ export default function InterviewPage() {
       getDoc(doc(db, 'users', user.uid)).then(docSnap => {
         if (docSnap.exists()) {
           setRole(docSnap.data().role);
+        } else {
+          // Fallback if user doc doesn't exist for some reason
+          setRole('Candidate');
         }
       });
     }
-  }, [user, isUserLoading]);
+  }, [user, isUserLoading, db, router]);
 
   if (isUserLoading || !role) {
     return (
