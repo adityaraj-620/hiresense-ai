@@ -16,10 +16,12 @@ import {
   CheckCircle2, 
   Clock, 
   ExternalLink,
-  Code
+  Code,
+  Video
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useRouter } from 'next/navigation';
 
 const mockCandidates = [
   {
@@ -55,6 +57,8 @@ const mockCandidates = [
 ];
 
 export default function HRDashboard() {
+  const router = useRouter();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -65,9 +69,12 @@ export default function HRDashboard() {
             <p className="text-muted-foreground">Manage your talent pipeline with AI insights.</p>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" className="border-white/10">
-              <Filter className="w-4 h-4 mr-2" />
-              Filter
+            <Button 
+              onClick={() => router.push('/interview/live-room-1')}
+              className="btn-glow bg-primary text-background font-bold"
+            >
+              <Video className="w-4 h-4 mr-2" />
+              Join Live Room
             </Button>
             <Button className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
               <Plus className="w-4 h-4 mr-2" />
@@ -107,7 +114,6 @@ export default function HRDashboard() {
                     <TableHead>Role</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>AI Score</TableHead>
-                    <TableHead>Last Activity</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -147,18 +153,18 @@ export default function HRDashboard() {
                           <span className="text-sm font-bold">{candidate.score}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">{candidate.lastUpdate}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
-                            <FileText className="w-4 h-4" />
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="text-muted-foreground hover:text-primary"
+                            onClick={() => router.push(`/interview/${candidate.id}`)}
+                          >
+                            <Video className="w-4 h-4" />
                           </Button>
                           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-accent">
                             <Brain className="w-4 h-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="border-white/10 h-8">
-                            View
-                            <ExternalLink className="w-3 h-3 ml-2" />
                           </Button>
                         </div>
                       </TableCell>

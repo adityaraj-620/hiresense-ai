@@ -1,16 +1,56 @@
 "use client"
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BrainCircuit, ArrowLeft } from 'lucide-react';
+import { BrainCircuit, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const auth = useAuth();
+  const db = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      toast({ variant: "destructive", title: "Error", description: "Email and password are required." });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      if (userDoc.exists()) {
+        const role = userDoc.data().role;
+        router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+      } else {
+        router.push('/dashboard/candidate');
+      }
+      toast({ title: "Welcome back!", description: "Successfully logged in." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Glows */}
       <div className="absolute top-1/4 -left-20 w-80 h-80 bg-primary/20 rounded-full blur-[100px]" />
       <div className="absolute bottom-1/4 -right-20 w-80 h-80 bg-accent/20 rounded-full blur-[100px]" />
 
@@ -32,16 +72,21 @@ export default function LoginPage() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="name@company.com" className="bg-white/5 border-white/10" />
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className="bg-white/5 border-white/10" />
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Password</Label>
               <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
             </div>
-            <Input id="password" type="password" className="bg-white/5 border-white/10" />
+            <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white/5 border-white/10" />
           </div>
-          <Button className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2">
+          <Button 
+            disabled={isLoading}
+            onClick={handleLogin}
+            className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2"
+          >
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             Sign In
           </Button>
         </CardContent>

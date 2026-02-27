@@ -5,16 +5,73 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BrainCircuit, ArrowLeft, User, Building2 } from 'lucide-react';
+import { BrainCircuit, ArrowLeft, User, Building2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useAuth, useFirestore } from '@/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function SignupPage() {
-  const [role, setRole] = useState<'HR' | 'CANDIDATE'>('CANDIDATE');
+  const [role, setRole] = useState<'HR' | 'Candidate'>('Candidate');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [company, setCompany] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const auth = useAuth();
+  const db = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSignup = async () => {
+    if (!email || !password || !firstName || !lastName) {
+      toast({ variant: "destructive", title: "Error", description: "Please fill in all required fields." });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const userData = {
+        id: user.uid,
+        email,
+        role,
+        firstName,
+        lastName,
+        company: role === 'HR' ? company : null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      setDoc(userDocRef, userData).catch((e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'create',
+          requestResourceData: userData
+        }));
+      });
+
+      toast({ title: "Account created!", description: "Welcome to HireSense AI." });
+      router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Signup Failed", description: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Glows */}
       <div className="absolute top-1/4 -right-20 w-80 h-80 bg-primary/20 rounded-full blur-[100px]" />
       <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-accent/20 rounded-full blur-[100px]" />
 
@@ -38,10 +95,10 @@ export default function SignupPage() {
             <Label>I am a...</Label>
             <div className="grid grid-cols-2 gap-4">
               <button 
-                onClick={() => setRole('CANDIDATE')}
+                onClick={() => setRole('Candidate')}
                 className={cn(
                   "p-4 rounded-xl border flex flex-col items-center gap-2 transition-all",
-                  role === 'CANDIDATE' 
+                  role === 'Candidate' 
                     ? "border-primary bg-primary/10 text-primary" 
                     : "border-white/10 hover:border-white/20 hover:bg-white/5"
                 )}
@@ -68,33 +125,38 @@ export default function SignupPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" placeholder="John" className="bg-white/5 border-white/10" />
+                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="John" className="bg-white/5 border-white/10" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" placeholder="Doe" className="bg-white/5 border-white/10" />
+                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" className="bg-white/5 border-white/10" />
               </div>
             </div>
             
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="john@example.com" className="bg-white/5 border-white/10" />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="john@example.com" className="bg-white/5 border-white/10" />
             </div>
 
             {role === 'HR' && (
               <div className="space-y-2">
                 <Label htmlFor="company">Company Name</Label>
-                <Input id="company" placeholder="TechCorp Inc." className="bg-white/5 border-white/10" />
+                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="TechCorp Inc." className="bg-white/5 border-white/10" />
               </div>
             )}
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" className="bg-white/5 border-white/10" />
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white/5 border-white/10" />
             </div>
           </div>
 
-          <Button className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2">
+          <Button 
+            disabled={isLoading}
+            onClick={handleSignup}
+            className="w-full btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold h-11 mt-2"
+          >
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             Create Account
           </Button>
         </CardContent>

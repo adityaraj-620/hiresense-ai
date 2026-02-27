@@ -14,7 +14,8 @@ import {
   TrendingUp,
   Github,
   Linkedin,
-  Upload
+  Upload,
+  Video
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -30,6 +31,7 @@ import {
   PolarAngleAxis,
   PolarRadiusAxis
 } from 'recharts';
+import { useRouter } from 'next/navigation';
 
 const mockSkillData = [
   { subject: 'Frontend', A: 120, fullMark: 150 },
@@ -40,12 +42,14 @@ const mockSkillData = [
 ];
 
 const mockInterviewHistory = [
-  { company: 'TechNova', role: 'Senior React Dev', status: 'Completed', score: 92, date: 'Oct 12' },
-  { company: 'CloudScale', role: 'Full Stack', status: 'In Progress', score: null, date: 'Oct 15' },
+  { company: 'TechNova', role: 'Senior React Dev', status: 'In Progress', score: null, date: 'Starting Now' },
+  { company: 'CloudScale', role: 'Full Stack', status: 'Completed', score: 92, date: 'Oct 15' },
   { company: 'FinFlow', role: 'Backend Engineer', status: 'Rejected', score: 68, date: 'Oct 05' },
 ];
 
 export default function CandidateDashboard() {
+  const router = useRouter();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -113,15 +117,18 @@ export default function CandidateDashboard() {
           {/* Main Content Area */}
           <div className="flex-1 space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
+              <Card 
+                onClick={() => router.push('/interview/mock-123')}
+                className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group"
+              >
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
                     <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform">
-                      <Rocket className="w-6 h-6" />
+                      <Video className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-headline font-bold">Mock Interview</h3>
-                      <p className="text-xs text-muted-foreground">Practice with our adaptive AI</p>
+                      <h3 className="font-headline font-bold">Join Live Interview</h3>
+                      <p className="text-xs text-muted-foreground">TechNova interview starting now</p>
                     </div>
                   </div>
                 </CardContent>
@@ -182,44 +189,6 @@ export default function CandidateDashboard() {
                 </div>
               </CardContent>
             </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="glass border-white/5">
-                <CardHeader>
-                  <CardTitle className="text-base font-headline font-bold">Current Roadmap</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Frontend Optimization</span>
-                      <span className="font-bold">85%</span>
-                    </div>
-                    <Progress value={85} className="h-1.5 bg-white/5" />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">System Architecture</span>
-                      <span className="font-bold">42%</span>
-                    </div>
-                    <Progress value={42} className="h-1.5 bg-white/5" />
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card className="glass border-white/5">
-                <CardHeader>
-                  <CardTitle className="text-base font-headline font-bold">AI Recommendations</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/10">
-                    <MessageSquare className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <p className="text-xs leading-relaxed">
-                      Your technical scores are strong, but "Soft Skills" could use a boost. Try a mock HR interview to improve communication confidence.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
           </div>
         </div>
       </main>
