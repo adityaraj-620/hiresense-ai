@@ -3,22 +3,18 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/shared/navbar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ArrowLeft, MapPin, Briefcase, DollarSign, CheckCircle2, Send, Code, Zap } from 'lucide-react';
+import { Loader2, ArrowLeft, MapPin, Briefcase, DollarSign, CheckCircle2, Code, Zap, Play } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, setDoc, collection } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { doc } from 'firebase/firestore';
 
 export default function JobDetailPage() {
   const { jobId } = useParams() as { jobId: string };
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
-  const { toast } = useToast();
-  const [isApplying, setIsApplying] = useState(false);
 
   const jobRef = useMemoFirebase(() => {
     if (!db || !jobId) return null;
@@ -27,38 +23,16 @@ export default function JobDetailPage() {
 
   const { data: job, isLoading: isJobLoading } = useDoc(jobRef);
 
-  const handleApply = async () => {
+  const handleStartAssessment = () => {
     if (!user) {
       router.push('/login');
       return;
     }
-
-    setIsApplying(true);
-    try {
-      const appRef = doc(collection(db, 'interviews'));
-      const appData = {
-        id: appRef.id,
-        candidateId: user.uid,
-        hrId: job?.hrId,
-        jobId: job?.id,
-        company: job?.company,
-        title: job?.title,
-        status: 'APPLIED',
-        createdAt: new Date().toISOString()
-      };
-
-      await setDoc(appRef, appData);
-      toast({ title: 'Application Sent!', description: `You've applied for ${job?.title}. Track status in your hub.` });
-      router.push('/dashboard/candidate');
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to submit application.' });
-    } finally {
-      setIsApplying(false);
-    }
+    router.push(`/coding-lab?jobId=${jobId}`);
   };
 
-  if (isJobLoading || isUserLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  if (!job) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Job not found.</div>;
+  if (isJobLoading || isUserLoading) return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
+  if (!job) return <div className="min-h-screen flex items-center justify-center text-muted-foreground bg-background">Job not found.</div>;
 
   return (
     <div className="min-h-screen bg-background">
@@ -85,9 +59,9 @@ export default function JobDetailPage() {
                 <div className="flex items-center gap-2 text-muted-foreground"><DollarSign className="w-4 h-4" /> {job.salaryRange}</div>
               </div>
             </div>
-            <Button size="lg" onClick={handleApply} disabled={isApplying} className="btn-glow bg-primary text-background font-bold h-14 px-10 rounded-xl">
-              {isApplying ? <Loader2 className="animate-spin mr-2" /> : <Send className="mr-2" />}
-              Apply for this Role
+            <Button size="lg" onClick={handleStartAssessment} className="btn-glow bg-primary text-background font-bold h-14 px-10 rounded-xl group">
+              <Play className="mr-2 w-4 h-4 fill-current group-hover:scale-110 transition-transform" />
+              Start Assessment & Apply
             </Button>
           </div>
 
@@ -118,25 +92,25 @@ export default function JobDetailPage() {
               <Card className="glass border-primary/20 bg-primary/5 sticky top-24">
                 <CardHeader>
                   <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                    <Code className="w-4 h-4" /> AI Preview
+                    <Code className="w-4 h-4" /> Hiring Workflow
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-xs text-muted-foreground">This company uses HireSense AI. You will be asked {job.selectedQuestionIds?.length || 0} technical questions if your resume is shortlisted.</p>
+                  <p className="text-xs text-muted-foreground">This company requires a technical assessment to be completed before application submission.</p>
                   <div className="pt-4 border-t border-white/10">
-                    <h5 className="text-[10px] font-bold uppercase mb-2">Hiring Process</h5>
+                    <h5 className="text-[10px] font-bold uppercase mb-2">Next Steps</h5>
                     <ol className="space-y-3">
                       <li className="flex items-start gap-2 text-xs">
                         <span className="w-4 h-4 rounded-full bg-primary text-background flex items-center justify-center font-bold">1</span>
-                        <span>AI Resume Screening</span>
+                        <span className="font-bold">Technical Assessment</span>
                       </li>
-                      <li className="flex items-start gap-2 text-xs">
-                        <span className="w-4 h-4 rounded-full bg-primary text-background flex items-center justify-center font-bold">2</span>
-                        <span>Coding Lab Submission</span>
+                      <li className="flex items-start gap-2 text-xs text-muted-foreground">
+                        <span className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center font-bold">2</span>
+                        <span>AI Review & Submission</span>
                       </li>
-                      <li className="flex items-start gap-2 text-xs">
-                        <span className="w-4 h-4 rounded-full bg-primary text-background flex items-center justify-center font-bold">3</span>
-                        <span>Live AI Interview</span>
+                      <li className="flex items-start gap-2 text-xs text-muted-foreground">
+                        <span className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center font-bold">3</span>
+                        <span>HR Interview Shortlist</span>
                       </li>
                     </ol>
                   </div>

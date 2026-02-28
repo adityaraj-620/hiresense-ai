@@ -14,13 +14,12 @@ import {
   Loader2, 
   Sparkles, 
   CheckCircle2, 
-  AlertCircle, 
   Clock, 
   Brain,
-  Code2
+  Send
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc, collection } from 'firebase/firestore';
 import { codeAnalysisAndFeedback, CodeAnalysisAndFeedbackOutput } from '@/ai/flows/code-analysis-and-feedback-flow';
 import { useToast } from '@/hooks/use-toast';
 
@@ -34,6 +33,7 @@ function CodingLabContent() {
   
   const [code, setCode] = useState<string>(`// Write your solution here\nfunction solve() {\n  \n}`);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<CodeAnalysisAndFeedbackOutput | null>(null);
 
   const jobDocRef = useMemoFirebase(() => {
@@ -59,17 +59,60 @@ function CodingLabContent() {
     setFeedback(null);
     
     try {
+      // Find the coding question in the job data if it exists
+      let taskDescription = "General algorithmic evaluation.";
+      if (jobData?.aiQuestions?.coding && jobData.aiQuestions.coding.length > 0) {
+        taskDescription = jobData.aiQuestions.coding[0].text;
+      }
+
       const result = await codeAnalysisAndFeedback({ 
         code, 
-        taskDescription: jobData?.codingQuestion 
+        taskDescription 
       });
       setFeedback(result);
-      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your solution against the requirements." });
+      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your solution. You can now submit your application." });
     } catch (error) {
       console.error(error);
       toast({ variant: "destructive", title: "Analysis Failed", description: "The AI engine encountered an error." });
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleSubmitApplication = async () => {
+    if (!user || !jobData || !feedback) return;
+
+    setIsSubmitting(true);
+    try {
+      const appRef = doc(collection(db, 'interviews'));
+      const appData = {
+        id: appRef.id,
+        candidateId: user.uid,
+        hrId: jobData.hrId,
+        jobId: jobData.id,
+        company: jobData.company,
+        title: jobData.title,
+        status: 'APPLIED',
+        date: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+        scores: {
+          technical: 0, // Soft skills test scores can populate these later
+          coding: feedback.correctnessScore,
+          communication: 0,
+          confidence: feedback.readabilityScore * 10,
+          aptitude: 0
+        },
+        codeSubmission: code,
+        aiFeedback: feedback
+      };
+
+      await setDoc(appRef, appData);
+      toast({ title: 'Application Submitted!', description: `Your test and application for ${jobData.title} have been sent.` });
+      router.push('/dashboard/candidate');
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to submit application.' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -98,66 +141,68 @@ function CodingLabContent() {
               </Button>
               <div>
                 <h1 className="text-2xl font-headline font-bold">
-                  {jobData ? `Task: ${jobData.codingQuestionTitle || 'Job Assignment'}` : 'Technical Assessment'}
+                  {jobData ? `Technical Assessment: ${jobData.title}` : 'Technical Lab'}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  {jobData ? `For ${jobData.title}` : 'Complete the task for AI evaluation.'}
+                  {jobData ? `Task for ${jobData.company}` : 'Complete the task for AI evaluation.'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <Button 
-                variant="outline" 
-                className="border-white/10 gap-2"
-                onClick={() => setCode('')}
-              >
-                Clear
-              </Button>
-              <Button 
                 onClick={handleAnalyzeCode}
-                disabled={isAnalyzing}
-                className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold gap-2"
+                disabled={isAnalyzing || isSubmitting}
+                className="btn-glow bg-primary/20 text-primary border border-primary/30 font-bold gap-2"
               >
                 {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                Submit & Analyze
+                Run AI Review
               </Button>
+              {feedback && (
+                <Button 
+                  onClick={handleSubmitApplication}
+                  disabled={isSubmitting}
+                  className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold gap-2 px-8"
+                >
+                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Submit Application
+                </Button>
+              )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Task Description Side */}
             <div className="lg:col-span-1 space-y-4">
               <Card className="glass border-primary/20 bg-primary/5 h-full overflow-y-auto max-h-[calc(100vh-280px)]">
                 <CardHeader className="pb-2 border-b border-primary/10">
                   <div className="flex items-center gap-2 text-primary">
                     <Brain className="w-5 h-5" />
-                    <CardTitle className="text-sm font-bold uppercase tracking-wider">Requirements</CardTitle>
+                    <CardTitle className="text-sm font-bold uppercase tracking-wider">HackerRank Task</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-4">
                   {isJobLoading ? (
                     <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-                  ) : jobData?.codingQuestion ? (
+                  ) : jobData?.aiQuestions?.coding?.[0] ? (
                     <div className="prose prose-invert prose-sm">
                       <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
-                        {jobData.codingQuestion}
+                        {jobData.aiQuestions.coding[0].text}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground italic">No specific task instructions found for this job.</p>
+                    <p className="text-sm text-muted-foreground italic">Analyze the code for general algorithmic efficiency and best practices.</p>
                   )}
                   
                   <div className="pt-6 border-t border-primary/10">
-                    <h5 className="text-[10px] font-bold text-primary uppercase mb-2">Evaluation Criteria</h5>
+                    <h5 className="text-[10px] font-bold text-primary uppercase mb-2">Technical Constraints</h5>
                     <ul className="space-y-2">
                       <li className="flex items-center gap-2 text-xs text-muted-foreground">
                         <CheckCircle2 className="w-3 h-3 text-primary" /> Algorithmic Correctness
                       </li>
                       <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <CheckCircle2 className="w-3 h-3 text-primary" /> Time/Space Complexity
+                        <CheckCircle2 className="w-3 h-3 text-primary" /> O(N) Complexity Preferred
                       </li>
                       <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <CheckCircle2 className="w-3 h-3 text-primary" /> Readability & Documentation
+                        <CheckCircle2 className="w-3 h-3 text-primary" /> Edge Case Handling
                       </li>
                     </ul>
                   </div>
@@ -165,7 +210,6 @@ function CodingLabContent() {
               </Card>
             </div>
 
-            {/* Editor & Results Side */}
             <div className="lg:col-span-2 space-y-6">
               <Card className="glass border-white/5 flex flex-col overflow-hidden shadow-2xl h-[450px]">
                 <div className="p-3 border-b border-white/5 bg-white/5 flex items-center justify-between">
@@ -178,7 +222,7 @@ function CodingLabContent() {
                     <span className="text-[10px] font-mono text-muted-foreground ml-4">solution.js</span>
                   </div>
                   <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-white/10 opacity-50">
-                    Javascript (Node.js)
+                    Javascript
                   </Badge>
                 </div>
                 <div className="flex-1 relative">
@@ -192,20 +236,12 @@ function CodingLabContent() {
                 </div>
               </Card>
 
-              {/* Feedback Area */}
-              {isAnalyzing && (
-                <div className="flex flex-col items-center justify-center py-12 space-y-4">
-                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                  <p className="text-xs text-primary animate-pulse font-bold uppercase tracking-widest">AI Interviewer is reviewing your code...</p>
-                </div>
-              )}
-
               {feedback && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <Card className="glass border-white/5 bg-primary/5">
                     <CardHeader className="pb-4">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-primary">Readability</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-primary">Readability Score</h4>
                         <span className="text-xs font-bold">{feedback.readabilityScore}/10</span>
                       </div>
                       <Progress value={feedback.readabilityScore * 10} className="h-1.5" />
@@ -221,8 +257,8 @@ function CodingLabContent() {
                         </div>
                       </div>
                       <div className="pt-2 border-t border-white/5">
-                        <h5 className="text-[10px] font-bold text-green-400 mb-1">Key Strengths</h5>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{feedback.strengths}</p>
+                        <h5 className="text-[10px] font-bold text-green-400 mb-1">Strengths</h5>
+                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{feedback.strengths}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -230,7 +266,7 @@ function CodingLabContent() {
                   <Card className="glass border-white/5 bg-destructive/5">
                     <CardHeader className="pb-4">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-accent">Requirement Match</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-accent">Correctness</h4>
                         <span className="text-xs font-bold">{feedback.correctnessScore}%</span>
                       </div>
                       <Progress value={feedback.correctnessScore} className="h-1.5 bg-white/5" />
@@ -241,13 +277,13 @@ function CodingLabContent() {
                           <CheckCircle2 className="w-4 h-4" />
                         </div>
                         <div>
-                          <p className="text-[9px] text-muted-foreground uppercase font-bold">Task Completion</p>
+                          <p className="text-[9px] text-muted-foreground uppercase font-bold">Task Match</p>
                           <p className="text-xs font-bold">{feedback.correctnessScore >= 80 ? 'High' : 'Needs Work'}</p>
                         </div>
                       </div>
                       <div className="pt-2 border-t border-white/5">
-                        <h5 className="text-[10px] font-bold text-destructive mb-1">Feedback & Improvements</h5>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{feedback.weaknesses}</p>
+                        <h5 className="text-[10px] font-bold text-destructive mb-1">Areas for Improvement</h5>
+                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{feedback.weaknesses}</p>
                       </div>
                     </CardContent>
                   </Card>
