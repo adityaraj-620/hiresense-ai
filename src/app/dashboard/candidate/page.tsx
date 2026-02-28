@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -21,7 +20,6 @@ import {
   Loader2,
   Zap,
   LayoutDashboard,
-  ExternalLink,
   CheckCircle2,
   User,
   Briefcase
@@ -441,7 +439,7 @@ export default function CandidateDashboard() {
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Coding Lab</h3>
-                          <p className="text-xs text-muted-foreground">Solve technical challenges</p>
+                          <p className="text-xs text-muted-foreground">Practice challenges</p>
                         </div>
                       </div>
                     </CardContent>
@@ -452,7 +450,7 @@ export default function CandidateDashboard() {
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="font-headline font-bold">Application Status</CardTitle>
-                      <CardDescription>Track your active hiring pipelines</CardDescription>
+                      <CardDescription>Click on an application to launch its specific coding task</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -463,11 +461,11 @@ export default function CandidateDashboard() {
                           <p className="text-sm text-muted-foreground">Loading applications...</p>
                         </div>
                       ) : interviews && interviews.length > 0 ? (
-                        interviews.map((item: any, idx) => (
+                        interviews.map((item: any) => (
                           <div 
                             key={item.id} 
-                            className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-white/5" 
-                            onClick={() => item.status === 'SCHEDULED' || item.status === 'IN_PROGRESS' ? router.push(`/interview/${item.id}`) : null}
+                            className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-primary/20" 
+                            onClick={() => router.push(`/coding-lab?jobId=${item.jobId}`)}
                           >
                             <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/10 shadow-inner">
@@ -480,8 +478,8 @@ export default function CandidateDashboard() {
                             </div>
                             <div className="flex items-center gap-6">
                               <div className="hidden md:block text-right">
-                                <p className="text-xs text-muted-foreground mb-1">AI Score</p>
-                                <p className="text-sm font-bold">{item.scores?.technical ? `${item.scores.technical}%` : '--'}</p>
+                                <p className="text-xs text-muted-foreground mb-1">Status</p>
+                                <p className="text-xs font-bold uppercase text-primary">Task Pending</p>
                               </div>
                               <div className={cn(
                                 "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
@@ -491,7 +489,7 @@ export default function CandidateDashboard() {
                               )}>
                                 {item.status?.replace('_', ' ') || 'PENDING'}
                               </div>
-                              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                             </div>
                           </div>
                         ))

@@ -1,6 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for analyzing code submissions and providing feedback.
+ *               Updated to handle task-specific context for accurate evaluation.
  *
  * - codeAnalysisAndFeedback - A function that handles the code analysis process.
  * - CodeAnalysisAndFeedbackInput - The input type for the codeAnalysisAndFeedback function.
@@ -12,6 +13,7 @@ import {z} from 'genkit';
 
 const CodeAnalysisAndFeedbackInputSchema = z.object({
   code: z.string().describe('The candidate\'s code submission to be analyzed.'),
+  taskDescription: z.string().optional().describe('The specific coding challenge description to evaluate against.'),
 });
 export type CodeAnalysisAndFeedbackInput = z.infer<
   typeof CodeAnalysisAndFeedbackInputSchema
@@ -41,6 +43,12 @@ const CodeAnalysisAndFeedbackOutputSchema = z.object({
     .describe(
       'An estimation of the time complexity of the algorithm used in the code (e.g., O(n), O(n log n), O(n^2)).'
     ),
+  correctnessScore: z
+    .number()
+    .int()
+    .min(0)
+    .max(100)
+    .describe('How well the code solves the specific task description provided (0-100).'),
 });
 export type CodeAnalysisAndFeedbackOutput = z.infer<
   typeof CodeAnalysisAndFeedbackOutputSchema
@@ -56,13 +64,22 @@ const prompt = ai.definePrompt({
   name: 'codeAnalysisAndFeedbackPrompt',
   input: {schema: CodeAnalysisAndFeedbackInputSchema},
   output: {schema: CodeAnalysisAndFeedbackOutputSchema},
-  prompt: `You are an experienced Senior Software Engineer and Technical Interviewer. Your task is to analyze a candidate's code submission and provide detailed, constructive feedback. Identify the code's strengths, weaknesses, estimate its time complexity, and rate its readability.
+  prompt: `You are an experienced Senior Software Engineer and Technical Interviewer. Your task is to analyze a candidate's code submission and provide detailed, constructive feedback. 
+
+{{#if taskDescription}}
+Evaluate the code specifically against this HackerRank-style task:
+Task Description: 
+{{{taskDescription}}}
+{{else}}
+Analyze the code for general algorithmic efficiency and best practices.
+{{/if}}
 
 Follow these instructions for your output:
-1.  **Strengths**: List all strengths of the code. Explain why each is a strength.
-2.  **Weaknesses**: List all weaknesses or areas for improvement. For each weakness, explain the potential issue and suggest a better approach or solution.
-3.  **Readability Score**: Provide a single integer score between 1 and 10 for the overall readability of the code. 10 is excellent, 1 is very poor.
-4.  **Time Complexity**: State the estimated time complexity of the primary algorithm(s) in the code using Big O notation.
+1. **Strengths**: List all strengths of the code.
+2. **Weaknesses**: List all weaknesses or areas for improvement.
+3. **Readability Score**: Provide a single integer score between 1 and 10.
+4. **Time Complexity**: State the estimated time complexity using Big O notation.
+5. **Correctness Score**: On a scale of 0-100, how accurately does this code solve the requirements of the task description?
 
 Candidate's Code Submission:
 \`\`\`
