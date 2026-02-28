@@ -22,10 +22,11 @@ service cloud.firestore {
     }
 
     match /jobs/{jobId} {
-      allow read: if isSignedIn();
-      // Simplified creation rule to ensure responsiveness after signup
-      allow create: if isSignedIn() && (request.resource.data.hrId == request.auth.uid);
-      allow update, delete: if isSignedIn() && (resource.data.hrId == request.auth.uid);
+      // Candidates can see all published jobs
+      allow read: if isSignedIn() && (resource.data.status == 'Published' || resource.data.hrId == request.auth.uid);
+      // Only HR can create and manage their own jobs
+      allow create: if isHR() && (request.resource.data.hrId == request.auth.uid);
+      allow update, delete: if isHR() && (resource.data.hrId == request.auth.uid);
     }
 
     match /candidate_profiles/{candidateId} {
@@ -33,32 +34,10 @@ service cloud.firestore {
       allow list: if isHR();
     }
 
-    match /candidate_profiles/{candidateId}/experience_entries/{id} {
-      allow read, write: if isOwner(candidateId) || isHR();
-    }
-
-    match /candidate_profiles/{candidateId}/education_entries/{id} {
-      allow read, write: if isOwner(candidateId) || isHR();
-    }
-
     match /interviews/{interviewId} {
       allow read: if isSignedIn() && (request.auth.uid == resource.data.hrId || request.auth.uid == resource.data.candidateId);
-      allow create, update, delete: if isHR();
-    }
-
-    match /interviews/{interviewId}/interview_rounds/{id} {
-      allow read: if isSignedIn();
-      allow write: if isHR();
-    }
-
-    match /interviews/{interviewId}/interview_rounds/{roundId}/coding_submissions/{id} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
-    }
-
-    match /interviews/{interviewId}/interview_rounds/{roundId}/emotion_analytics/{id} {
-      allow read: if isSignedIn();
-      allow create: if isHR();
+      allow create: if isSignedIn(); // Candidates can apply
+      allow update, delete: if isHR() || (isSignedIn() && request.auth.uid == resource.data.candidateId);
     }
   }
 }

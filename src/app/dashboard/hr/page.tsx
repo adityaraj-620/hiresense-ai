@@ -16,11 +16,12 @@ import {
   Brain, 
   CheckCircle2, 
   Clock, 
-  Code,
   Video,
   Loader2,
   Zap,
-  Briefcase
+  Briefcase,
+  TrendingUp,
+  BarChart3
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -28,6 +29,14 @@ import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { FeatureGrid } from '@/components/shared/feature-grid';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+
+const mockChartData = [
+  { name: 'Applied', value: 45, color: 'hsl(var(--primary))' },
+  { name: 'Shortlisted', value: 20, color: 'hsl(var(--accent))' },
+  { name: 'Interview', value: 12, color: 'hsl(var(--chart-3))' },
+  { name: 'Hired', value: 4, color: 'hsl(var(--chart-5))' },
+];
 
 export default function HRDashboard() {
   const router = useRouter();
@@ -44,39 +53,21 @@ export default function HRDashboard() {
     return query(collection(firestore, 'users'), where('role', '==', 'Candidate'));
   }, [firestore, user]);
 
-  const activeInterviewsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(collection(firestore, 'interviews'), where('hrId', '==', user.uid));
-  }, [user, firestore]);
+  const jobsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'jobs'), where('hrId', '==', user.uid));
+  }, [firestore, user]);
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
   const { data: candidates, isLoading: isCandidatesLoading } = useCollection(candidatesQuery);
-  const { data: interviews, isLoading: isInterviewsLoading } = useCollection(activeInterviewsQuery);
+  const { data: jobs, isLoading: isJobsLoading } = useCollection(jobsQuery);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
+    if (!isUserLoading && !user) router.push('/login');
+    if (!isUserLoading && !isDataLoading && user && userData?.role !== 'HR') router.push('/dashboard/candidate');
+  }, [user, isUserLoading, userData, isDataLoading, router]);
 
-  useEffect(() => {
-    if (!isUserLoading && !isDataLoading && user && userData) {
-      if (userData.role !== 'HR') {
-        router.push('/dashboard/candidate');
-      }
-    }
-  }, [userData, isDataLoading, isUserLoading, user, router]);
-
-  if (isUserLoading || isDataLoading || !user || !userData || userData.role !== 'HR') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-10 h-10 text-primary animate-spin" />
-          <p className="text-sm text-muted-foreground animate-pulse">Verifying Recruiter Access...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isUserLoading || isDataLoading || !user || !userData) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
   return (
     <div className="min-h-screen bg-background">
@@ -84,121 +75,137 @@ export default function HRDashboard() {
       <main className="container mx-auto px-4 pt-24 pb-12">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-headline font-bold">
-              Welcome, {userData?.firstName || 'HR Manager'}
-            </h1>
-            <p className="text-muted-foreground">Manage your talent pipeline with AI insights.</p>
+            <h1 className="text-3xl font-headline font-bold">HR Workspace</h1>
+            <p className="text-muted-foreground">Manage your company's talent and job postings.</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button 
-              onClick={() => router.push('/interview/hr-live-room')}
-              className="btn-glow bg-primary text-background font-bold"
-            >
-              <Video className="w-4 h-4 mr-2" />
-              Join Live Room
-            </Button>
-            <Button 
-              onClick={() => router.push('/jobs/new')}
-              className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              New Job Post
+          <div className="flex gap-3">
+            <Button onClick={() => router.push('/jobs/new')} className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
+              <Plus className="w-4 h-4 mr-2" /> New Job Posting
             </Button>
           </div>
         </header>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Total Candidates" value={candidates?.length.toString() || "0"} icon={<Users className="text-primary" />} trend="Registered" />
-          <StatCard title="Active Interviews" value={interviews?.length.toString() || "0"} icon={<Clock className="text-accent" />} trend="In pipeline" />
-          <StatCard title="Completed" value={interviews?.filter(i => i.status === 'COMPLETED').length.toString() || "0"} icon={<CheckCircle2 className="text-green-400" />} trend="Evaluated" />
-          <StatCard title="Scheduled" value={interviews?.filter(i => i.status === 'SCHEDULED').length.toString() || "0"} icon={<Briefcase className="text-purple-400" />} trend="Upcoming" />
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+          <StatCard title="Total Candidates" value={candidates?.length.toString() || "0"} icon={<Users className="text-primary" />} trend="Talent Pool" />
+          <StatCard title="Active Jobs" value={jobs?.filter(j => j.status === 'Published').length.toString() || "0"} icon={<Briefcase className="text-accent" />} trend="Live Now" />
+          <StatCard title="Total Jobs" value={jobs?.length.toString() || "0"} icon={<Zap className="text-purple-400" />} trend="All Statuses" />
+          <StatCard title="Avg Match Rate" value="84%" icon={<TrendingUp className="text-green-400" />} trend="AI Precision" />
         </div>
 
-        <Tabs defaultValue="all" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <TabsList className="bg-card border border-white/10">
-              <TabsTrigger value="all">All Candidates</TabsTrigger>
-              <TabsTrigger value="capabilities">AI Capabilities</TabsTrigger>
-            </TabsList>
-            
-            <div className="relative w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search candidates..." className="pl-10 bg-card border-white/10" />
-            </div>
-          </div>
+        <Tabs defaultValue="jobs" className="space-y-6">
+          <TabsList className="bg-card border border-white/10">
+            <TabsTrigger value="jobs" className="flex items-center gap-2"><Briefcase className="w-4 h-4" /> Job Postings</TabsTrigger>
+            <TabsTrigger value="candidates" className="flex items-center gap-2"><Users className="w-4 h-4" /> Candidates</TabsTrigger>
+            <TabsTrigger value="analytics" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" /> Analytics</TabsTrigger>
+          </TabsList>
 
-          <TabsContent value="all">
+          <TabsContent value="jobs">
             <Card className="glass border-white/5 overflow-hidden">
-              {isCandidatesLoading ? (
-                <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
-              ) : candidates && candidates.length > 0 ? (
-                <Table>
-                  <TableHeader className="bg-white/5">
-                    <TableRow>
-                      <TableHead>Candidate</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {candidates.map((candidate) => (
-                      <TableRow key={candidate.id} className="hover:bg-white/5 transition-colors border-white/5">
-                        <TableCell className="font-medium">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="w-9 h-9 border border-white/10">
-                              <AvatarImage src={`https://picsum.photos/seed/${candidate.id}/100/100`} alt={candidate.firstName} />
-                              <AvatarFallback>{candidate.firstName.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex flex-col">
-                              <span>{candidate.firstName} {candidate.lastName}</span>
-                            </div>
-                          </div>
-                        </TableCell>
+              <Table>
+                <TableHeader className="bg-white/5">
+                  <TableRow>
+                    <TableHead>Job Title</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Questions</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isJobsLoading ? (
+                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto" /></TableCell></TableRow>
+                  ) : jobs?.length ? (
+                    jobs.map(job => (
+                      <TableRow key={job.id}>
+                        <TableCell className="font-bold">{job.title}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="border-white/10 font-normal bg-primary/10 text-primary">
-                            Verified
+                          <Badge variant={job.status === 'Published' ? 'default' : 'outline'} className={job.status === 'Published' ? 'bg-green-500/20 text-green-400 border-green-500/30' : ''}>
+                            {job.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{candidate.email}</TableCell>
+                        <TableCell className="text-muted-foreground">{job.location}</TableCell>
+                        <TableCell>{job.selectedQuestionIds?.length || 0} selected</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="text-muted-foreground hover:text-primary"
-                              title="Invite to Interview"
-                            >
-                              <Video className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="text-muted-foreground hover:text-accent"
-                              title="View AI Profile"
-                            >
-                              <Brain className="w-4 h-4" />
-                            </Button>
-                          </div>
+                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10">Edit</Button>
                         </TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="p-12 text-center text-muted-foreground">No candidates registered yet.</div>
-              )}
+                    ))
+                  ) : (
+                    <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No jobs posted yet.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </Card>
           </TabsContent>
 
-          <TabsContent value="capabilities">
-            <div className="space-y-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Zap className="w-5 h-5 text-primary" />
-                <h3 className="text-xl font-headline font-bold">Platform Intelligence Overview</h3>
-              </div>
-              <FeatureGrid />
+          <TabsContent value="candidates">
+            <Card className="glass border-white/5 overflow-hidden">
+              <Table>
+                <TableHeader className="bg-white/5">
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {candidates?.map(c => (
+                    <TableRow key={c.id}>
+                      <TableCell className="flex items-center gap-3">
+                        <Avatar className="w-8 h-8"><AvatarImage src={`https://picsum.photos/seed/${c.id}/100`} /><AvatarFallback>{c.firstName[0]}</AvatarFallback></Avatar>
+                        <span className="font-medium">{c.firstName} {c.lastName}</span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{c.email}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" className="hover:text-primary"><Video className="w-4 h-4" /></Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card className="glass border-white/5 p-6">
+                <CardHeader className="p-0 mb-6">
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary">Hiring Funnel</CardTitle>
+                </CardHeader>
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={mockChartData}>
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#999', fontSize: 12 }} />
+                      <YAxis hide />
+                      <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333' }} />
+                      <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                        {mockChartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+              <Card className="glass border-white/5 p-6 flex flex-col justify-center text-center space-y-4">
+                <div className="p-4 rounded-full bg-accent/10 w-16 h-16 mx-auto flex items-center justify-center">
+                  <CheckCircle2 className="w-8 h-8 text-accent" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold">82%</h3>
+                  <p className="text-sm text-muted-foreground">Application Conversion Rate</p>
+                </div>
+                <div className="pt-4 border-t border-white/5 grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">Interviews</p>
+                    <p className="font-bold">24</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">Avg Time</p>
+                    <p className="font-bold">4.2 days</p>
+                  </div>
+                </div>
+              </Card>
             </div>
           </TabsContent>
         </Tabs>
@@ -209,15 +216,13 @@ export default function HRDashboard() {
 
 function StatCard({ title, value, icon, trend }: { title: string, value: string, icon: React.ReactNode, trend: string }) {
   return (
-    <Card className="glass border-white/5">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="p-2 rounded-lg bg-white/5">{icon}</div>
-          <span className="text-xs text-muted-foreground">{trend}</span>
-        </div>
-        <h3 className="text-sm text-muted-foreground mb-1">{title}</h3>
-        <p className="text-3xl font-bold">{value}</p>
-      </CardContent>
+    <Card className="glass border-white/5 p-6">
+      <div className="flex justify-between items-start mb-4">
+        <div className="p-2 rounded-lg bg-white/5">{icon}</div>
+        <span className="text-[10px] font-bold uppercase text-muted-foreground">{trend}</span>
+      </div>
+      <h3 className="text-xs text-muted-foreground uppercase font-bold">{title}</h3>
+      <p className="text-3xl font-bold mt-1">{value}</p>
     </Card>
   );
 }

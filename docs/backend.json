@@ -7,122 +7,64 @@
       "type": "object",
       "description": "Represents a user of the HireSense AI platform, distinguishing between HR personnel and candidates.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the user, used for login.",
-          "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "description": "The role of the user, either 'HR' or 'Candidate'.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the user."
-        },
-        "company": {
-          "type": "string",
-          "description": "The company name, applicable for HR users."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the user account was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the user account was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["HR", "Candidate"] },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "company": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "email",
-        "role",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "email", "role", "createdAt", "updatedAt"]
     },
     "Job": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Job",
       "type": "object",
-      "description": "Represents a job posting created by an HR user.",
+      "description": "Represents a job posting with AI-generated questions.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Job entity."
+        "id": { "type": "string" },
+        "hrId": { "type": "string" },
+        "company": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "location": { "type": "string" },
+        "salaryRange": { "type": "string" },
+        "employmentType": { "type": "string", "enum": ["Full-time", "Part-time", "Contract", "Remote"] },
+        "experienceRequired": { "type": "integer" },
+        "requiredSkills": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Draft", "Published", "Closed"] },
+        "aiQuestions": {
+          "type": "object",
+          "properties": {
+            "technical": { "type": "array", "items": { "$ref": "#/backend/entities/AIQuestion" } },
+            "coding": { "type": "array", "items": { "$ref": "#/backend/entities/AIQuestion" } },
+            "behavioral": { "type": "array", "items": { "$ref": "#/backend/entities/AIQuestion" } },
+            "hr": { "type": "array", "items": { "$ref": "#/backend/entities/AIQuestion" } }
+          }
         },
-        "hrId": {
-          "type": "string",
-          "description": "Reference to the HR User who created the job post."
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the job position."
-        },
-        "description": {
-          "type": "string",
-          "description": "Detailed description of the job responsibilities and requirements."
-        },
-        "location": {
-          "type": "string",
-          "description": "The location of the job (e.g., Remote, New York, NY)."
-        },
-        "salaryRange": {
-          "type": "string",
-          "description": "The salary range for the position."
-        },
-        "codingQuestion": {
-          "type": "string",
-          "description": "The specific coding challenge associated with this job."
-        },
-        "codingQuestionTitle": {
-          "type": "string",
-          "description": "The title of the coding challenge."
-        },
-        "status": {
-          "type": "string",
-          "description": "Current status of the job post (e.g., 'Open', 'Closed').",
-          "enum": ["Open", "Closed"]
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the job post was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the job post was last updated.",
-          "format": "date-time"
-        }
+        "selectedQuestionIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "hrId",
-        "title",
-        "description",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "hrId", "title", "status", "createdAt", "updatedAt"]
+    },
+    "AIQuestion": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "category": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "confidenceScore": { "type": "number" }
+      }
     },
     "Interview": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Interview",
       "type": "object",
-      "description": "Represents an interview session between a candidate and an HR user.",
+      "description": "Represents an interview or job application.",
       "properties": {
         "id": { "type": "string" },
         "candidateId": { "type": "string" },
@@ -132,110 +74,29 @@
         "title": { "type": "string" },
         "status": { 
           "type": "string", 
-          "enum": ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] 
+          "enum": ["APPLIED", "SHORTLISTED", "INTERVIEW", "REJECTED", "HIRED"] 
         },
         "date": { "type": "string", "format": "date-time" },
-        "scores": {
-          "type": "object",
-          "properties": {
-            "technical": { "type": "number" },
-            "coding": { "type": "number" },
-            "communication": { "type": "number" },
-            "confidence": { "type": "number" },
-            "aptitude": { "type": "number" }
-          }
-        },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "candidateId", "hrId", "status", "date"]
-    },
-    "CandidateProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "CandidateProfile",
-      "type": "object",
-      "description": "Stores detailed profile information for a candidate user.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        },
-        "firstName": {
-          "type": "string"
-        },
-        "lastName": {
-          "type": "string"
-        },
-        "resumeUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "skills": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "linkedInUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "gitHubUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "firstName",
-        "lastName",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "candidateId", "jobId", "status", "createdAt"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous",
-      "google.com",
-      "github.com"
-    ]
+    "providers": ["password", "google.com", "github.com"]
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": {
-        "$ref": "#/backend/entities/User"
-      },
-      "description": "Stores core user authentication and role information."
+      "schema": { "$ref": "#/backend/entities/User" },
+      "description": "User records."
     },
     "/jobs/{jobId}": {
-      "schema": {
-        "$ref": "#/backend/entities/Job"
-      },
-      "description": "Stores job postings created by HR."
+      "schema": { "$ref": "#/backend/entities/Job" },
+      "description": "Job postings."
     },
     "/interviews/{interviewId}": {
-      "schema": {
-        "$ref": "#/backend/entities/Interview"
-      },
-      "description": "Stores interview sessions and performance scores."
-    },
-    "/candidate_profiles/{candidateId}": {
-      "schema": {
-        "$ref": "#/backend/entities/CandidateProfile"
-      },
-      "description": "Stores detailed profile information for candidate users."
+      "schema": { "$ref": "#/backend/entities/Interview" },
+      "description": "Applications and interview sessions."
     }
   }
 }
