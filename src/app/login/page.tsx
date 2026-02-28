@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -44,7 +45,7 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const user = userCredential.user;
 
       const userDoc = await getDoc(doc(db, 'users', user.uid));
@@ -55,21 +56,30 @@ export default function LoginPage() {
         if (role !== activeTab) {
           toast({ 
             variant: "destructive", 
-            title: "Incorrect Role", 
-            description: `This account is registered as a ${role}. Please log in using the ${role} tab.` 
+            title: "Role Mismatch", 
+            description: `This account is registered as a ${role}. Please switch to the ${role} tab above to continue.` 
           });
           setIsLoading(false);
           return;
         }
 
-        toast({ title: "Welcome back!", description: `Logged in as ${role}.` });
+        toast({ title: "Success", description: `Welcome back! Logged in as ${role}.` });
         router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       } else {
+        // Handle case where auth user exists but no doc (shouldn't happen with correct signup)
         router.push('/dashboard/candidate');
       }
     } catch (error: any) {
-      console.error(error);
-      toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
+      console.error('Login Error:', error);
+      let message = "An error occurred during sign in.";
+      
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
+        message = "Incorrect email or password. Please check your credentials and try again.";
+      } else if (error.code === 'auth/too-many-requests') {
+        message = "Too many failed login attempts. Please try again later.";
+      }
+
+      toast({ variant: "destructive", title: "Login Failed", description: message });
       setIsLoading(false);
     }
   };
@@ -86,17 +96,12 @@ export default function LoginPage() {
       await sendPasswordResetEmail(auth, trimmedEmail);
       toast({ 
         title: "Reset Link Sent", 
-        description: "If an account exists for this email, a reset link has been sent. Please check your Inbox and Spam folders." 
+        description: "If an account exists, a reset link has been sent. Please check your inbox (and spam folder)." 
       });
       setIsForgotOpen(false);
       setForgotEmail('');
     } catch (error: any) {
-      console.error(error);
-      let message = "Failed to send reset email.";
-      if (error.code === 'auth/user-not-found') {
-        message = "No account found with this email.";
-      }
-      toast({ variant: "destructive", title: "Error", description: message });
+      toast({ variant: "destructive", title: "Error", description: "Failed to send reset email. Please verify the address." });
     } finally {
       setIsForgotLoading(false);
     }
@@ -118,12 +123,11 @@ export default function LoginPage() {
         if (role !== activeTab) {
           toast({ 
             variant: "destructive", 
-            title: "Incorrect Role", 
-            description: `This account is already registered as a ${role}. Logging you into the ${role} dashboard.` 
+            title: "Switching Role", 
+            description: `You are registered as a ${role}. Redirecting you to the correct portal.` 
           });
           router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
         } else {
-          toast({ title: "Success", description: `Logged in as ${role}.` });
           router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
         }
       } else {
@@ -139,28 +143,13 @@ export default function LoginPage() {
         };
 
         await setDoc(userDocRef, userData);
-        toast({ title: "Account created!", description: `Welcome, ${userData.firstName}! Your role is ${activeTab}.` });
         router.push(activeTab === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       }
     } catch (error: any) {
-      console.error(error);
       setIsLoading(false);
-
-      if (error.code === 'auth/popup-closed-by-user') {
-        return;
+      if (error.code !== 'auth/popup-closed-by-user') {
+        toast({ variant: "destructive", title: "Authentication Failed", description: error.message });
       }
-
-      let message = error.message || "Failed to sign in.";
-      
-      if (error.code === 'auth/operation-not-allowed') {
-        message = "Social login is not enabled. Go to Firebase Console > Authentication > Sign-in method to enable Google/GitHub.";
-      }
-      
-      toast({ 
-        variant: "destructive", 
-        title: "Authentication Failed", 
-        description: message 
-      });
     }
   };
 
@@ -223,7 +212,7 @@ export default function LoginPage() {
                       <DialogHeader>
                         <DialogTitle>Reset Password</DialogTitle>
                         <DialogDescription>
-                          Enter your email address and we'll send you a link to reset your password.
+                          Enter your email address and we'll send you a reset link.
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
@@ -244,16 +233,9 @@ export default function LoginPage() {
                       </div>
                       <DialogFooter>
                         <Button 
-                          variant="outline" 
-                          onClick={() => setIsForgotOpen(false)}
-                          className="border-white/10"
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
                           onClick={handleForgotPassword}
                           disabled={isForgotLoading}
-                          className="bg-primary text-background font-bold"
+                          className="bg-primary text-background font-bold w-full"
                         >
                           {isForgotLoading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
                           Send Reset Link

@@ -118,6 +118,36 @@
         "updatedAt"
       ]
     },
+    "Interview": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Interview",
+      "type": "object",
+      "description": "Represents an interview session between a candidate and an HR user.",
+      "properties": {
+        "id": { "type": "string" },
+        "candidateId": { "type": "string" },
+        "hrId": { "type": "string" },
+        "jobId": { "type": "string" },
+        "company": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { 
+          "type": "string", 
+          "enum": ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] 
+        },
+        "date": { "type": "string", "format": "date-time" },
+        "scores": {
+          "type": "object",
+          "properties": {
+            "technical": { "type": "number" },
+            "coding": { "type": "number" },
+            "communication": { "type": "number" },
+            "confidence": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "candidateId", "hrId", "status", "date"]
+    },
     "CandidateProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "CandidateProfile",
@@ -193,6 +223,12 @@
         "$ref": "#/backend/entities/Job"
       },
       "description": "Stores job postings created by HR."
+    },
+    "/interviews/{interviewId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Interview"
+      },
+      "description": "Stores interview sessions and performance scores."
     },
     "/candidate_profiles/{candidateId}": {
       "schema": {

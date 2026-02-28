@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,47 +19,15 @@ import {
   Code,
   Video,
   Loader2,
-  Zap
+  Zap,
+  Briefcase
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
-import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
+import { doc, collection, query, where } from 'firebase/firestore';
 import { FeatureGrid } from '@/components/shared/feature-grid';
-
-const mockCandidates = [
-  {
-    id: 'sarah-123',
-    name: 'Sarah Johnson',
-    email: 'sarah.j@example.com',
-    role: 'Full Stack Engineer',
-    status: 'In Review',
-    score: 88,
-    lastUpdate: '2 hours ago',
-    image: 'https://picsum.photos/seed/sarah/100/100'
-  },
-  {
-    id: 'michael-456',
-    name: 'Michael Chen',
-    email: 'm.chen@example.com',
-    role: 'Backend Developer',
-    status: 'Technical Interview',
-    score: 74,
-    lastUpdate: '5 hours ago',
-    image: 'https://picsum.photos/seed/michael/100/100'
-  },
-  {
-    id: 'elena-789',
-    name: 'Elena Rodriguez',
-    email: 'elena.r@example.com',
-    role: 'Frontend Architect',
-    status: 'Strong Hire',
-    score: 95,
-    lastUpdate: 'Yesterday',
-    image: 'https://picsum.photos/seed/elena/100/100'
-  }
-];
 
 export default function HRDashboard() {
   const router = useRouter();
@@ -70,7 +39,19 @@ export default function HRDashboard() {
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
 
+  const candidatesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'), where('role', '==', 'Candidate'));
+  }, [firestore]);
+
+  const activeInterviewsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'interviews'), where('hrId', '==', user.uid));
+  }, [user, firestore]);
+
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
+  const { data: candidates, isLoading: isCandidatesLoading } = useCollection(candidatesQuery);
+  const { data: interviews, isLoading: isInterviewsLoading } = useCollection(activeInterviewsQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -128,10 +109,10 @@ export default function HRDashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Total Candidates" value="248" icon={<Users className="text-primary" />} trend="+12% this month" />
-          <StatCard title="Active Interviews" value="18" icon={<Clock className="text-accent" />} trend="4 starting soon" />
-          <StatCard title="Strong Hires" value="12" icon={<CheckCircle2 className="text-green-400" />} trend="AI recommended" />
-          <StatCard title="Coding Tasks" value="32" icon={<Code className="text-purple-400" />} trend="Avg score: 72" />
+          <StatCard title="Total Candidates" value={candidates?.length.toString() || "0"} icon={<Users className="text-primary" />} trend="Registered" />
+          <StatCard title="Active Interviews" value={interviews?.length.toString() || "0"} icon={<Clock className="text-accent" />} trend="In pipeline" />
+          <StatCard title="Completed" value={interviews?.filter(i => i.status === 'COMPLETED').length.toString() || "0"} icon={<CheckCircle2 className="text-green-400" />} trend="Evaluated" />
+          <StatCard title="Scheduled" value={interviews?.filter(i => i.status === 'SCHEDULED').length.toString() || "0"} icon={<Briefcase className="text-purple-400" />} trend="Upcoming" />
         </div>
 
         <Tabs defaultValue="all" className="space-y-6">
@@ -139,7 +120,6 @@ export default function HRDashboard() {
             <TabsList className="bg-card border border-white/10">
               <TabsTrigger value="all">All Candidates</TabsTrigger>
               <TabsTrigger value="capabilities">AI Capabilities</TabsTrigger>
-              <TabsTrigger value="archived">Archived</TabsTrigger>
             </TabsList>
             
             <div className="relative w-72">
@@ -150,71 +130,65 @@ export default function HRDashboard() {
 
           <TabsContent value="all">
             <Card className="glass border-white/5 overflow-hidden">
-              <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow>
-                    <TableHead>Candidate</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>AI Score</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mockCandidates.map((candidate) => (
-                    <TableRow key={candidate.id} className="hover:bg-white/5 transition-colors border-white/5">
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-9 h-9 border border-white/10">
-                            <AvatarImage src={candidate.image} alt={candidate.name} />
-                            <AvatarFallback>{candidate.name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col">
-                            <span>{candidate.name}</span>
-                            <span className="text-xs text-muted-foreground">{candidate.email}</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>{candidate.role}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={cn(
-                          "border-white/10 font-normal",
-                          candidate.status === 'Strong Hire' && "bg-green-500/10 text-green-400 border-green-500/20",
-                          candidate.status === 'In Review' && "bg-primary/10 text-primary border-primary/20"
-                        )}>
-                          {candidate.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="w-12 h-1.5 bg-white/10 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-gradient-to-r from-primary to-accent" 
-                              style={{ width: `${candidate.score}%` }}
-                            />
-                          </div>
-                          <span className="text-sm font-bold">{candidate.score}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="text-muted-foreground hover:text-primary"
-                            onClick={() => router.push(`/interview/${candidate.id}`)}
-                          >
-                            <Video className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-accent">
-                            <Brain className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
+              {isCandidatesLoading ? (
+                <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+              ) : candidates && candidates.length > 0 ? (
+                <Table>
+                  <TableHeader className="bg-white/5">
+                    <TableRow>
+                      <TableHead>Candidate</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {candidates.map((candidate) => (
+                      <TableRow key={candidate.id} className="hover:bg-white/5 transition-colors border-white/5">
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-9 h-9 border border-white/10">
+                              <AvatarImage src={`https://picsum.photos/seed/${candidate.id}/100/100`} alt={candidate.firstName} />
+                              <AvatarFallback>{candidate.firstName.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col">
+                              <span>{candidate.firstName} {candidate.lastName}</span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="border-white/10 font-normal bg-primary/10 text-primary">
+                            Verified
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{candidate.email}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="text-muted-foreground hover:text-primary"
+                              title="Invite to Interview"
+                            >
+                              <Video className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="text-muted-foreground hover:text-accent"
+                              title="View AI Profile"
+                            >
+                              <Brain className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="p-12 text-center text-muted-foreground">No candidates registered yet.</div>
+              )}
             </Card>
           </TabsContent>
 
