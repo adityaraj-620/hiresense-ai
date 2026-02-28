@@ -141,7 +141,8 @@
             "technical": { "type": "number" },
             "coding": { "type": "number" },
             "communication": { "type": "number" },
-            "confidence": { "type": "number" }
+            "confidence": { "type": "number" },
+            "aptitude": { "type": "number" }
           }
         },
         "createdAt": { "type": "string", "format": "date-time" }

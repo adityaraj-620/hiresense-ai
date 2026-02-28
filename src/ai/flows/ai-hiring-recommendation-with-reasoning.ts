@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent that provides a data-driven hiring recommendation
@@ -16,6 +17,7 @@ const HiringRecommendationInputSchema = z.object({
   codingScore: z.number().int().min(0).max(100).describe('The candidate\'s coding score (0-100).'),
   communicationScore: z.number().int().min(0).max(100).describe('The candidate\'s communication score (0-100).'),
   confidenceScore: z.number().int().min(0).max(100).describe('The candidate\'s confidence score (0-100).'),
+  aptitudeScore: z.number().int().min(0).max(100).describe('The candidate\'s aptitude score (0-100).'),
 });
 export type HiringRecommendationInput = z.infer<typeof HiringRecommendationInputSchema>;
 
@@ -48,6 +50,7 @@ Input Scores:
 - Coding Score: {{{codingScore}}}
 - Communication Score: {{{communicationScore}}}
 - Confidence Score: {{{confidenceScore}}}
+- Aptitude Score: {{{aptitudeScore}}}
 
 Based on these scores, provide a recommendation and a comprehensive explanation covering their strengths, weaknesses, and why this recommendation is appropriate.`,
 });

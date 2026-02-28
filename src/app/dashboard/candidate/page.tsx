@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -8,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { 
   Code, 
@@ -22,7 +24,9 @@ import {
   LayoutDashboard,
   CheckCircle2,
   User,
-  Briefcase
+  Briefcase,
+  Brain,
+  MessageSquare
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -39,11 +43,11 @@ import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
 
 const mockSkillData = [
-  { subject: 'Frontend', A: 120, fullMark: 150 },
-  { subject: 'Backend', A: 98, fullMark: 150 },
-  { subject: 'System Design', A: 86, fullMark: 150 },
+  { subject: 'Technical', A: 120, fullMark: 150 },
+  { subject: 'Coding', A: 98, fullMark: 150 },
+  { subject: 'Aptitude', A: 135, fullMark: 150 },
   { subject: 'DSA', A: 110, fullMark: 150 },
-  { subject: 'Soft Skills', A: 140, fullMark: 150 },
+  { subject: 'Communication', A: 140, fullMark: 150 },
 ];
 
 export default function CandidateDashboard() {
@@ -387,6 +391,36 @@ export default function CandidateDashboard() {
                           />
                         </RadarChart>
                       </ResponsiveContainer>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Aptitude & Communication Section */}
+                <Card className="glass border-white/5 shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
+                      <Brain className="w-4 h-4 text-primary" />
+                      Aptitude & Traits
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] font-bold uppercase">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Brain className="w-3 h-3" /> Aptitude
+                        </span>
+                        <span className="text-primary">90%</span>
+                      </div>
+                      <Progress value={90} className="h-1 bg-white/5" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] font-bold uppercase">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <MessageSquare className="w-3 h-3" /> Communication
+                        </span>
+                        <span className="text-accent">94%</span>
+                      </div>
+                      <Progress value={94} className="h-1 bg-white/5" />
                     </div>
                   </CardContent>
                 </Card>
