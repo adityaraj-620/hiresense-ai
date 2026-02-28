@@ -18,8 +18,8 @@ import {
   Brain,
   Send
 } from 'lucide-react';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, setDoc, collection } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { codeAnalysisAndFeedback, CodeAnalysisAndFeedbackOutput } from '@/ai/flows/code-analysis-and-feedback-flow';
 import { useToast } from '@/hooks/use-toast';
 
@@ -80,10 +80,24 @@ function CodingLabContent() {
   };
 
   const handleSubmitApplication = async () => {
-    if (!user || !jobData || !feedback) return;
+    if (!user || !jobData || !feedback || !jobId) return;
 
     setIsSubmitting(true);
     try {
+      // Final safeguard: check if application already exists
+      const existingQuery = query(
+        collection(db, 'interviews'),
+        where('candidateId', '==', user.uid),
+        where('jobId', '==', jobId)
+      );
+      const existingSnap = await getDocs(existingQuery);
+      
+      if (!existingSnap.empty) {
+        toast({ variant: 'destructive', title: 'Already Applied', description: 'You have already submitted an application for this position.' });
+        router.push('/dashboard/candidate');
+        return;
+      }
+
       const appRef = doc(collection(db, 'interviews'));
       const appData = {
         id: appRef.id,
@@ -96,7 +110,7 @@ function CodingLabContent() {
         date: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         scores: {
-          technical: 0, // Soft skills test scores can populate these later
+          technical: 0,
           coding: feedback.correctnessScore,
           communication: 0,
           confidence: feedback.readabilityScore * 10,
