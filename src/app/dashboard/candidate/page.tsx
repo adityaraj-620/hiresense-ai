@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -26,7 +27,8 @@ import {
   Briefcase,
   Brain,
   MessageSquare,
-  Sparkles
+  Sparkles,
+  Search
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -395,7 +397,6 @@ export default function CandidateDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* Aptitude & Communication Section */}
                 <Card className="glass border-white/5 shadow-sm">
                   <CardHeader>
                     <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
@@ -445,51 +446,67 @@ export default function CandidateDashboard() {
               </div>
 
               <div className="flex-1 space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <Card 
-                    onClick={() => router.push('/interview/live-session-123')}
-                    className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                    onClick={() => router.push('/jobs/explore')}
+                    className="glass border-primary/20 bg-primary/10 hover:bg-primary/20 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
                   >
                     <CardContent className="p-6">
-                      <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
+                      <div className="flex flex-col items-center text-center gap-3">
+                        <div className="p-3 rounded-xl bg-primary text-background group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
+                          <Search className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <h3 className="font-headline font-bold">Find Jobs</h3>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Explore Roles</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card 
+                    onClick={() => router.push('/interview/live-session-123')}
+                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex flex-col items-center text-center gap-3">
+                        <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform">
                           <Video className="w-6 h-6" />
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Live Room</h3>
-                          <p className="text-xs text-muted-foreground">Join calls</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Join Calls</p>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
                   <Card 
                     onClick={() => router.push('/coding-lab')}
-                    className="glass border-white/5 bg-accent/5 hover:bg-accent/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
                   >
                     <CardContent className="p-6">
-                      <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform shadow-lg shadow-accent/20">
+                      <div className="flex flex-col items-center text-center gap-3">
+                        <div className="p-3 rounded-xl bg-white/5 text-primary group-hover:scale-110 transition-transform">
                           <Code className="w-6 h-6" />
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Coding Lab</h3>
-                          <p className="text-xs text-muted-foreground">Practice code</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Practice</p>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
                   <Card 
                     onClick={() => router.push('/soft-skills-lab')}
-                    className="glass border-white/5 bg-purple-500/5 hover:bg-purple-500/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
                   >
                     <CardContent className="p-6">
-                      <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform shadow-lg shadow-purple-500/20">
+                      <div className="flex flex-col items-center text-center gap-3">
+                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform">
                           <Sparkles className="w-6 h-6" />
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Skills Hub</h3>
-                          <p className="text-xs text-muted-foreground">Soft skills test</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Soft Skills</p>
                         </div>
                       </div>
                     </CardContent>
@@ -549,6 +566,9 @@ export default function CandidateDashboard() {
                           <div>
                             <p className="text-sm font-bold">No Applications Yet</p>
                             <p className="text-xs text-muted-foreground">Your interview invitations will appear here.</p>
+                            <Button variant="link" className="text-primary text-xs mt-2" onClick={() => router.push('/jobs/explore')}>
+                              Browse available jobs
+                            </Button>
                           </div>
                         </div>
                       )}

@@ -1,16 +1,18 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Navbar } from '@/components/shared/navbar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Search, Briefcase, MapPin, DollarSign, ChevronRight, Filter } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function ExploreJobsPage() {
   const router = useRouter();
@@ -18,22 +20,38 @@ export default function ExploreJobsPage() {
   const db = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Simplified query to avoid composite index requirement
   const publicJobsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
       collection(db, 'jobs'),
-      where('status', '==', 'Published'),
-      orderBy('createdAt', 'desc')
+      where('status', '==', 'Published')
     );
   }, [db]);
 
-  const { data: jobs, isLoading } = useCollection(publicJobsQuery);
+  const { data: rawJobs, isLoading } = useCollection(publicJobsQuery);
 
-  const filteredJobs = jobs?.filter(j => 
-    j.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    j.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    j.requiredSkills?.some((s: string) => s.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  // Sort and filter locally for maximum responsiveness and to avoid index issues
+  const jobs = useMemo(() => {
+    if (!rawJobs) return null;
+    
+    let result = [...rawJobs];
+
+    // Filter by search term
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      result = result.filter(j => 
+        j.title?.toLowerCase().includes(term) ||
+        j.company?.toLowerCase().includes(term) ||
+        j.requiredSkills?.some((s: string) => s.toLowerCase().includes(term))
+      );
+    }
+
+    // Sort by createdAt desc
+    return result.sort((a, b) => 
+      new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
+  }, [rawJobs, searchTerm]);
 
   if (isUserLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
@@ -66,12 +84,12 @@ export default function ExploreJobsPage() {
                 </div>
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-xs mb-2 block">Employment Type</Label>
+                    <Label className="text-xs mb-2 block font-bold text-muted-foreground">Employment Type</Label>
                     <div className="space-y-2">
                       {['Full-time', 'Contract', 'Remote'].map(type => (
                         <div key={type} className="flex items-center gap-2">
                           <Checkbox id={type} />
-                          <label htmlFor={type} className="text-sm text-muted-foreground">{type}</label>
+                          <label htmlFor={type} className="text-sm text-muted-foreground cursor-pointer hover:text-foreground transition-colors">{type}</label>
                         </div>
                       ))}
                     </div>
@@ -83,22 +101,22 @@ export default function ExploreJobsPage() {
             <div className="lg:col-span-3 space-y-4">
               {isLoading ? (
                 <div className="flex justify-center py-20"><Loader2 className="animate-spin w-10 h-10 text-primary" /></div>
-              ) : filteredJobs?.length ? (
-                filteredJobs.map(job => (
+              ) : jobs?.length ? (
+                jobs.map(job => (
                   <Card key={job.id} className="glass border-white/5 hover:border-primary/50 transition-all group cursor-pointer" onClick={() => router.push(`/jobs/${job.id}`)}>
                     <CardContent className="p-6">
                       <div className="flex items-start justify-between">
                         <div className="flex gap-4">
                           <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary border border-primary/20 text-xl">
-                            {job.company[0]}
+                            {job.company?.[0] || 'T'}
                           </div>
                           <div>
                             <h3 className="text-xl font-bold group-hover:text-primary transition-colors">{job.title}</h3>
                             <p className="text-sm font-medium text-muted-foreground">{job.company}</p>
                             <div className="flex flex-wrap gap-4 mt-3">
-                              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="w-3 h-3" /> {job.location}</span>
+                              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="w-3 h-3" /> {job.location || 'Remote'}</span>
                               <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Briefcase className="w-3 h-3" /> {job.employmentType}</span>
-                              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><DollarSign className="w-3 h-3" /> {job.salaryRange}</span>
+                              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><DollarSign className="w-3 h-3" /> {job.salaryRange || 'Competitive'}</span>
                             </div>
                           </div>
                         </div>
