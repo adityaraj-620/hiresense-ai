@@ -53,20 +53,20 @@ export default function LoginPage() {
         const userData = userDoc.data();
         const role = userData.role;
 
+        // More graceful role handling: redirect based on ACTUAL role, even if tab is wrong
         if (role !== activeTab) {
           toast({ 
-            variant: "destructive", 
-            title: "Role Mismatch", 
-            description: `This account is registered as a ${role}. Please switch to the ${role} tab above to continue.` 
+            title: "Redirecting to correct portal", 
+            description: `Welcome back. We're taking you to the ${role} dashboard.` 
           });
-          setIsLoading(false);
-          return;
+        } else {
+          toast({ title: "Success", description: `Welcome back! Logged in as ${role}.` });
         }
-
-        toast({ title: "Success", description: `Welcome back! Logged in as ${role}.` });
+        
         router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       } else {
-        // Handle case where auth user exists but no doc (shouldn't happen with correct signup)
+        // Fallback for missing user profile
+        toast({ title: "Profile Missing", description: "Your account exists but profile data is missing. Setting up Candidate hub." });
         router.push('/dashboard/candidate');
       }
     } catch (error: any) {
@@ -96,7 +96,7 @@ export default function LoginPage() {
       await sendPasswordResetEmail(auth, trimmedEmail);
       toast({ 
         title: "Reset Link Sent", 
-        description: "If an account exists, a reset link has been sent. Please check your inbox (and spam folder)." 
+        description: "If an account exists, a reset link has been sent. Please check your inbox." 
       });
       setIsForgotOpen(false);
       setForgotEmail('');
@@ -119,18 +119,9 @@ export default function LoginPage() {
       if (userSnap.exists()) {
         const userData = userSnap.data();
         const role = userData.role;
-
-        if (role !== activeTab) {
-          toast({ 
-            variant: "destructive", 
-            title: "Switching Role", 
-            description: `You are registered as a ${role}. Redirecting you to the correct portal.` 
-          });
-          router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
-        } else {
-          router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
-        }
+        router.push(role === 'HR' ? '/dashboard/hr' : '/dashboard/candidate');
       } else {
+        // Create new user if they don't exist
         const nameParts = user.displayName?.split(' ') || ['User', ''];
         const userData = {
           id: user.uid,
@@ -175,7 +166,7 @@ export default function LoginPage() {
         </CardHeader>
         
         <CardContent className="space-y-6">
-          <Tabs defaultValue="Candidate" className="w-full" onValueChange={(v) => setActiveTab(v as any)}>
+          <Tabs value={activeTab} className="w-full" onValueChange={(v) => setActiveTab(v as any)}>
             <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/10">
               <TabsTrigger value="Candidate" className="flex items-center gap-2">
                 <User className="w-4 h-4" />

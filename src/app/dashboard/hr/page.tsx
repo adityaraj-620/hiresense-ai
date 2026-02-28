@@ -63,11 +63,27 @@ export default function HRDashboard() {
   const { data: jobs, isLoading: isJobsLoading } = useCollection(jobsQuery);
 
   useEffect(() => {
-    if (!isUserLoading && !user) router.push('/login');
-    if (!isUserLoading && !isDataLoading && user && userData?.role !== 'HR') router.push('/dashboard/candidate');
+    // Prevent redirect glitches while data is still loading
+    if (isUserLoading || isDataLoading) return;
+
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+
+    if (userData && userData.role !== 'HR') {
+      router.push('/dashboard/candidate');
+    }
   }, [user, isUserLoading, userData, isDataLoading, router]);
 
-  if (isUserLoading || isDataLoading || !user || !userData) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (isUserLoading || isDataLoading || !user || !userData) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <p className="text-sm text-muted-foreground animate-pulse">Authenticating HR Workspace...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,7 +129,7 @@ export default function HRDashboard() {
                 </TableHeader>
                 <TableBody>
                   {isJobsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto" /></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
                   ) : jobs?.length ? (
                     jobs.map(job => (
                       <TableRow key={job.id}>
@@ -126,7 +142,7 @@ export default function HRDashboard() {
                         <TableCell className="text-muted-foreground">{job.location}</TableCell>
                         <TableCell>{job.selectedQuestionIds?.length || 0} selected</TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10">Edit</Button>
+                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10" onClick={() => router.push(`/jobs/new?edit=${job.id}`)}>Edit</Button>
                         </TableCell>
                       </TableRow>
                     ))
@@ -149,18 +165,24 @@ export default function HRDashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {candidates?.map(c => (
-                    <TableRow key={c.id}>
-                      <TableCell className="flex items-center gap-3">
-                        <Avatar className="w-8 h-8"><AvatarImage src={`https://picsum.photos/seed/${c.id}/100`} /><AvatarFallback>{c.firstName[0]}</AvatarFallback></Avatar>
-                        <span className="font-medium">{c.firstName} {c.lastName}</span>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{c.email}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="hover:text-primary"><Video className="w-4 h-4" /></Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {isCandidatesLoading ? (
+                    <TableRow><TableCell colSpan={3} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                  ) : candidates?.length ? (
+                    candidates.map(c => (
+                      <TableRow key={c.id}>
+                        <TableCell className="flex items-center gap-3">
+                          <Avatar className="w-8 h-8"><AvatarImage src={`https://picsum.photos/seed/${c.id}/100`} /><AvatarFallback>{c.firstName?.[0] || 'U'}</AvatarFallback></Avatar>
+                          <span className="font-medium">{c.firstName} {c.lastName}</span>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{c.email}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" className="hover:text-primary"><Video className="w-4 h-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow><TableCell colSpan={3} className="text-center py-12 text-muted-foreground">No candidates registered yet.</TableCell></TableRow>
+                  )}
                 </TableBody>
               </Table>
             </Card>
