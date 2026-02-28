@@ -4,3 +4,4 @@ config();
 import '@/ai/flows/ai-hiring-recommendation-with-reasoning.ts';
 import '@/ai/flows/automated-resume-parsing.ts';
 import '@/ai/flows/code-analysis-and-feedback-flow.ts';
+import '@/ai/flows/generate-coding-challenge.ts';

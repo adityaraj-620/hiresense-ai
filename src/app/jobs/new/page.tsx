@@ -1,14 +1,13 @@
-
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Briefcase, AlertCircle, Code } from 'lucide-react';
+import { ArrowLeft, Loader2, Briefcase, AlertCircle, Code, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
@@ -18,6 +17,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { generateCodingChallenge } from '@/ai/flows/generate-coding-challenge';
 
 export default function NewJobPage() {
   const [title, setTitle] = useState('');
@@ -27,6 +27,7 @@ export default function NewJobPage() {
   const [codingQuestionTitle, setCodingQuestionTitle] = useState('');
   const [codingQuestion, setCodingQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
@@ -39,6 +40,25 @@ export default function NewJobPage() {
   }, [user, db]);
 
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
+
+  const handleGenerateAIChallenge = async () => {
+    if (!title || !description) {
+      toast({ variant: "destructive", title: "Missing Info", description: "Please fill in Job Title and Description first so AI can tailor the challenge." });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const result = await generateCodingChallenge({ jobTitle: title, jobDescription: description });
+      setCodingQuestionTitle(result.title);
+      setCodingQuestion(result.problemStatement);
+      toast({ title: "Challenge Generated", description: "A HackerRank-style task has been created for this role." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "AI Error", description: "Failed to generate a challenge. Please try again." });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const handleCreateJob = () => {
     if (!user) {
@@ -187,8 +207,21 @@ export default function NewJobPage() {
                 </TabsContent>
 
                 <TabsContent value="coding" className="space-y-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <Label htmlFor="taskTitle">Task Details</Label>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={handleGenerateAIChallenge}
+                      disabled={isGenerating || isNotHR}
+                      className="h-8 gap-2 border-primary/20 hover:bg-primary/10 text-primary"
+                    >
+                      {isGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                      Generate AI Challenge
+                    </Button>
+                  </div>
                   <div className="space-y-2">
-                    <Label htmlFor="taskTitle">Task Title</Label>
+                    <Label htmlFor="taskTitle" className="text-xs text-muted-foreground">Title</Label>
                     <Input 
                       id="taskTitle" 
                       disabled={isNotHR || isLoading}
@@ -199,20 +232,20 @@ export default function NewJobPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="taskDesc">Coding Challenge Description</Label>
+                    <Label htmlFor="taskDesc" className="text-xs text-muted-foreground">HackerRank-style Problem Statement</Label>
                     <Textarea 
                       id="taskDesc" 
                       disabled={isNotHR || isLoading}
                       value={codingQuestion} 
                       onChange={(e) => setCodingQuestion(e.target.value)} 
-                      placeholder="Explain the coding problem the candidate needs to solve..." 
-                      className="bg-white/5 border-white/10 min-h-[200px] font-mono" 
+                      placeholder="Input format, Constraints, Examples..." 
+                      className="bg-white/5 border-white/10 min-h-[200px] font-mono text-xs" 
                     />
                   </div>
                   <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
-                    <p className="text-xs text-primary font-medium flex items-center gap-2">
+                    <p className="text-[10px] text-primary font-medium flex items-center gap-2">
                       <Code className="w-3 h-3" />
-                      Our AI will automatically evaluate submissions against this description.
+                      Our AI will automatically evaluate submissions specifically against these requirements.
                     </p>
                   </div>
                 </TabsContent>
