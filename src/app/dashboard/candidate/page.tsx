@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -26,7 +25,8 @@ import {
   User,
   Briefcase,
   Brain,
-  MessageSquare
+  MessageSquare,
+  Sparkles
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -445,7 +445,7 @@ export default function CandidateDashboard() {
               </div>
 
               <div className="flex-1 space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <Card 
                     onClick={() => router.push('/interview/live-session-123')}
                     className="glass border-white/5 bg-primary/5 hover:bg-primary/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
@@ -457,7 +457,7 @@ export default function CandidateDashboard() {
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Live Room</h3>
-                          <p className="text-xs text-muted-foreground">Join scheduled interviews</p>
+                          <p className="text-xs text-muted-foreground">Join calls</p>
                         </div>
                       </div>
                     </CardContent>
@@ -473,7 +473,23 @@ export default function CandidateDashboard() {
                         </div>
                         <div>
                           <h3 className="font-headline font-bold">Coding Lab</h3>
-                          <p className="text-xs text-muted-foreground">Practice challenges</p>
+                          <p className="text-xs text-muted-foreground">Practice code</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card 
+                    onClick={() => router.push('/soft-skills-lab')}
+                    className="glass border-white/5 bg-purple-500/5 hover:bg-purple-500/10 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform shadow-lg shadow-purple-500/20">
+                          <Sparkles className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <h3 className="font-headline font-bold">Skills Hub</h3>
+                          <p className="text-xs text-muted-foreground">Soft skills test</p>
                         </div>
                       </div>
                     </CardContent>
@@ -484,7 +500,7 @@ export default function CandidateDashboard() {
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="font-headline font-bold">Application Status</CardTitle>
-                      <CardDescription>Click on an application to launch its specific coding task</CardDescription>
+                      <CardDescription>Launch specific tasks for your open applications</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent>
