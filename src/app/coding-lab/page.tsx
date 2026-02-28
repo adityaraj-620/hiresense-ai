@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, Suspense } from 'react';
@@ -36,9 +37,9 @@ function CodingLabContent() {
   const [feedback, setFeedback] = useState<CodeAnalysisAndFeedbackOutput | null>(null);
 
   const jobDocRef = useMemoFirebase(() => {
-    if (!jobId || !db) return null;
+    if (!jobId || !db || !user) return null;
     return doc(db, 'jobs', jobId);
-  }, [jobId, db]);
+  }, [jobId, db, user]);
 
   const { data: jobData, isLoading: isJobLoading } = useDoc(jobDocRef);
 

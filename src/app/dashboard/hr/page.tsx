@@ -40,9 +40,9 @@ export default function HRDashboard() {
   }, [user, firestore]);
 
   const candidatesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'Candidate'));
-  }, [firestore]);
+  }, [firestore, user]);
 
   const activeInterviewsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
