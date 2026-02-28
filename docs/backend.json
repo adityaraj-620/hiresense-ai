@@ -74,9 +74,9 @@
         "title": { "type": "string" },
         "status": { 
           "type": "string", 
-          "enum": ["APPLIED", "SHORTLISTED", "INTERVIEW", "REJECTED", "HIRED"] 
+          "enum": ["PENDING_SCHEDULE", "SCHEDULED", "COMPLETED", "REJECTED", "HIRED"] 
         },
-        "date": { "type": "string", "format": "date-time" },
+        "date": { "type": "string", "format": "date-time", "description": "Scheduled time for the test." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "candidateId", "jobId", "status", "createdAt"]

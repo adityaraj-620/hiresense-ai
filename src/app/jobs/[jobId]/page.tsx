@@ -6,15 +6,19 @@ import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ArrowLeft, MapPin, Briefcase, DollarSign, CheckCircle2, Code, Zap, Play, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, MapPin, Briefcase, DollarSign, CheckCircle2, Code, Zap, Send, Check } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection, query, where, setDoc } from 'firebase/firestore';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function JobDetailPage() {
   const { jobId } = useParams() as { jobId: string };
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
+  const { toast } = useToast();
+  const [isApplying, setIsApplying] = useState(false);
 
   const jobRef = useMemoFirebase(() => {
     if (!db || !jobId) return null;
@@ -35,12 +39,40 @@ export default function JobDetailPage() {
 
   const hasApplied = applications && applications.length > 0;
 
-  const handleStartAssessment = () => {
-    if (!user) {
+  const handleApply = async () => {
+    if (!user || !job || !db) {
       router.push('/login');
       return;
     }
-    router.push(`/coding-lab?jobId=${jobId}`);
+
+    setIsApplying(true);
+    try {
+      const appRef = doc(collection(db, 'interviews'));
+      await setDoc(appRef, {
+        id: appRef.id,
+        candidateId: user.uid,
+        hrId: job.hrId,
+        jobId: job.id,
+        company: job.company,
+        title: job.title,
+        status: 'PENDING_SCHEDULE',
+        createdAt: new Date().toISOString(),
+        date: null,
+      });
+
+      toast({ 
+        title: "Application Sent!", 
+        description: "Your application is submitted. HR will allot a time slot for your assessment." 
+      });
+    } catch (error) {
+      toast({ 
+        variant: "destructive", 
+        title: "Application Failed", 
+        description: "Could not submit your application at this time." 
+      });
+    } finally {
+      setIsApplying(false);
+    }
   };
 
   if (isJobLoading || isUserLoading || isCheckingApp) {
@@ -83,16 +115,21 @@ export default function JobDetailPage() {
               <div className="space-y-3 w-full md:w-auto">
                 <Button disabled className="w-full bg-green-500/20 text-green-400 border border-green-500/30 font-bold h-14 px-10 rounded-xl cursor-not-allowed">
                   <Check className="mr-2 w-4 h-4" />
-                  Application Submitted
+                  Application Status: {applications[0].status?.replace('_', ' ')}
                 </Button>
                 <Button variant="outline" className="w-full border-white/10" onClick={() => router.push('/dashboard/candidate')}>
                   Return to Dashboard
                 </Button>
               </div>
             ) : (
-              <Button size="lg" onClick={handleStartAssessment} className="btn-glow bg-primary text-background font-bold h-14 px-10 rounded-xl group">
-                <Play className="mr-2 w-4 h-4 fill-current group-hover:scale-110 transition-transform" />
-                Start Assessment & Apply
+              <Button 
+                size="lg" 
+                onClick={handleApply} 
+                disabled={isApplying}
+                className="btn-glow bg-primary text-background font-bold h-14 px-10 rounded-xl group"
+              >
+                {isApplying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="mr-2 w-4 h-4" />}
+                Apply for Position
               </Button>
             )}
           </div>
@@ -128,7 +165,7 @@ export default function JobDetailPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-xs text-muted-foreground">This company requires a technical assessment to be completed before application submission.</p>
+                  <p className="text-xs text-muted-foreground">This company follows a structured AI-assisted hiring process.</p>
                   <div className="pt-4 border-t border-white/10">
                     <h5 className="text-[10px] font-bold uppercase mb-2">Next Steps</h5>
                     <ol className="space-y-3">
@@ -136,19 +173,19 @@ export default function JobDetailPage() {
                         <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold ${hasApplied ? 'bg-green-500 text-background' : 'bg-primary text-background'}`}>
                           {hasApplied ? <Check className="w-3 h-3" /> : '1'}
                         </span>
-                        <span className={hasApplied ? 'text-green-400 font-bold' : 'font-bold'}>Technical Assessment</span>
+                        <span className={hasApplied ? 'text-green-400 font-bold' : 'font-bold'}>Apply & Submit Resume</span>
                       </li>
                       <li className="flex items-start gap-2 text-xs">
-                        <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold ${hasApplied ? 'bg-green-500 text-background' : 'bg-white/10'}`}>
-                          {hasApplied ? <Check className="w-3 h-3" /> : '2'}
+                        <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold ${(applications?.[0]?.status === 'SCHEDULED' || applications?.[0]?.status === 'COMPLETED') ? 'bg-green-500 text-background' : 'bg-white/10'}`}>
+                          {(applications?.[0]?.status === 'SCHEDULED' || applications?.[0]?.status === 'COMPLETED') ? <Check className="w-3 h-3" /> : '2'}
                         </span>
-                        <span className={hasApplied ? 'text-green-400 font-bold' : 'text-muted-foreground'}>AI Review & Submission</span>
+                        <span className={(applications?.[0]?.status === 'SCHEDULED' || applications?.[0]?.status === 'COMPLETED') ? 'text-green-400 font-bold' : 'text-muted-foreground'}>HR Slot Allotment</span>
                       </li>
                       <li className="flex items-start gap-2 text-xs">
-                        <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold ${hasApplied ? 'bg-primary text-background' : 'bg-white/10'}`}>
-                          3
+                        <span className={`w-4 h-4 rounded-full flex items-center justify-center font-bold ${applications?.[0]?.status === 'COMPLETED' ? 'bg-green-500 text-background' : 'bg-white/10'}`}>
+                          {applications?.[0]?.status === 'COMPLETED' ? <Check className="w-3 h-3" /> : '3'}
                         </span>
-                        <span className={hasApplied ? 'text-primary font-bold' : 'text-muted-foreground'}>HR Interview Shortlist</span>
+                        <span className={applications?.[0]?.status === 'COMPLETED' ? 'text-green-400 font-bold' : 'text-muted-foreground'}>Technical Assessment</span>
                       </li>
                     </ol>
                   </div>

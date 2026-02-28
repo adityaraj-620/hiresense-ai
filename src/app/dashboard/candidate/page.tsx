@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { 
@@ -28,7 +28,9 @@ import {
   Brain,
   MessageSquare,
   Sparkles,
-  Search
+  Search,
+  PlayCircle,
+  Clock
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -191,6 +193,14 @@ export default function CandidateDashboard() {
     }
     const formattedUrl = url.startsWith('http') ? url : `https://${url}`;
     window.open(formattedUrl, '_blank');
+  };
+
+  const handleStartTest = (item: any) => {
+    if (item.status === 'SCHEDULED') {
+      router.push(`/coding-lab?jobId=${item.jobId}&appId=${item.id}`);
+    } else if (item.status === 'PENDING_SCHEDULE') {
+      toast({ title: "Waiting for Slot", description: "The company will allot a time slot for your test soon. Check back later." });
+    }
   };
 
   if (isUserLoading || isUserDocLoading || !user || !userData) {
@@ -396,53 +406,6 @@ export default function CandidateDashboard() {
                     </div>
                   </CardContent>
                 </Card>
-
-                <Card className="glass border-white/5 shadow-sm">
-                  <CardHeader>
-                    <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
-                      <Brain className="w-4 h-4 text-primary" />
-                      Aptitude & Traits
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] font-bold uppercase">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <Brain className="w-3 h-3" /> Aptitude
-                        </span>
-                        <span className="text-primary">90%</span>
-                      </div>
-                      <Progress value={90} className="h-1 bg-white/5" />
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] font-bold uppercase">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <MessageSquare className="w-3 h-3" /> Communication
-                        </span>
-                        <span className="text-accent">94%</span>
-                      </div>
-                      <Progress value={94} className="h-1 bg-white/5" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {profileData?.skills && profileData.skills.length > 0 && (
-                  <Card className="glass border-white/5 shadow-sm">
-                    <CardHeader>
-                      <CardTitle className="text-sm font-headline font-bold flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-accent" />
-                        AI Verified Skills
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                      {profileData.skills.map((skill: string, i: number) => (
-                        <div key={i} className="px-2 py-1 rounded-md bg-white/5 text-[10px] font-medium border border-white/10 hover:bg-accent/10 transition-colors">
-                          {skill}
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
               </div>
 
               <div className="flex-1 space-y-6">
@@ -464,7 +427,7 @@ export default function CandidateDashboard() {
                     </CardContent>
                   </Card>
                   <Card 
-                    onClick={() => router.push('/interview/live-session-123')}
+                    onClick={() => router.push('/interview/live-session')}
                     className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
                   >
                     <CardContent className="p-6">
@@ -517,7 +480,7 @@ export default function CandidateDashboard() {
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="font-headline font-bold">Application Status</CardTitle>
-                      <CardDescription>Launch specific tasks for your open applications</CardDescription>
+                      <CardDescription>Track your progress and launch assessments</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -532,7 +495,7 @@ export default function CandidateDashboard() {
                           <div 
                             key={item.id} 
                             className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group cursor-pointer border border-transparent hover:border-primary/20" 
-                            onClick={() => router.push(`/coding-lab?jobId=${item.jobId}`)}
+                            onClick={() => handleStartTest(item)}
                           >
                             <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center font-bold text-lg text-primary border border-white/10 shadow-inner">
@@ -540,23 +503,36 @@ export default function CandidateDashboard() {
                               </div>
                               <div>
                                 <h4 className="font-bold text-sm">{item.company || 'Tech Company'}</h4>
-                                <p className="text-xs text-muted-foreground">{item.title || 'Role'} • {new Date(item.date).toLocaleDateString()}</p>
+                                <p className="text-xs text-muted-foreground">{item.title || 'Role'} • Applied {new Date(item.createdAt).toLocaleDateString()}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-6">
                               <div className="hidden md:block text-right">
-                                <p className="text-xs text-muted-foreground mb-1">Status</p>
-                                <p className="text-xs font-bold uppercase text-primary">Task Pending</p>
+                                {item.status === 'SCHEDULED' ? (
+                                  <div className="flex items-center gap-2 text-primary font-bold text-xs">
+                                    <Clock className="w-3 h-3" /> Slot Allotted
+                                  </div>
+                                ) : item.status === 'PENDING_SCHEDULE' ? (
+                                  <div className="text-purple-400 text-xs font-bold">Waiting for Slot</div>
+                                ) : (
+                                  <div className="text-green-400 text-xs font-bold">Review Complete</div>
+                                )}
                               </div>
                               <div className={cn(
                                 "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                                item.status === 'COMPLETED' && "bg-green-400/10 text-green-400 border border-green-400/20",
-                                (item.status === 'IN_PROGRESS' || item.status === 'SCHEDULED') && "bg-primary/10 text-primary border border-primary/20",
-                                item.status === 'CANCELLED' && "bg-destructive/10 text-destructive border border-destructive/20"
+                                item.status === 'COMPLETED' && "bg-green-400/10 text-green-400 border border-green-500/20",
+                                item.status === 'SCHEDULED' && "bg-primary/20 text-primary border border-primary/30 animate-pulse",
+                                item.status === 'PENDING_SCHEDULE' && "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                               )}>
-                                {item.status?.replace('_', ' ') || 'PENDING'}
+                                {item.status === 'SCHEDULED' ? 'READY' : item.status?.replace('_', ' ') || 'PENDING'}
                               </div>
-                              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                              {item.status === 'SCHEDULED' ? (
+                                <Button size="sm" className="bg-primary text-background font-bold gap-2 group-hover:scale-105 transition-transform">
+                                  <PlayCircle className="w-4 h-4" /> Start Test
+                                </Button>
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                              )}
                             </div>
                           </div>
                         ))

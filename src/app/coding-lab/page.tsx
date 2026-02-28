@@ -16,10 +16,11 @@ import {
   CheckCircle2, 
   Clock, 
   Brain,
-  Send
+  Send,
+  Lock
 } from 'lucide-react';
-import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { codeAnalysisAndFeedback, CodeAnalysisAndFeedbackOutput } from '@/ai/flows/code-analysis-and-feedback-flow';
 import { useToast } from '@/hooks/use-toast';
 
@@ -27,6 +28,8 @@ function CodingLabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const jobId = searchParams.get('jobId');
+  const appId = searchParams.get('appId');
+  
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
@@ -41,7 +44,13 @@ function CodingLabContent() {
     return doc(db, 'jobs', jobId);
   }, [jobId, db, user]);
 
+  const appDocRef = useMemoFirebase(() => {
+    if (!appId || !db || !user) return null;
+    return doc(db, 'interviews', appId);
+  }, [appId, db, user]);
+
   const { data: jobData, isLoading: isJobLoading } = useDoc(jobDocRef);
+  const { data: appData, isLoading: isAppLoading } = useDoc(appDocRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -59,7 +68,6 @@ function CodingLabContent() {
     setFeedback(null);
     
     try {
-      // Find the coding question in the job data if it exists
       let taskDescription = "General algorithmic evaluation.";
       if (jobData?.aiQuestions?.coding && jobData.aiQuestions.coding.length > 0) {
         taskDescription = jobData.aiQuestions.coding[0].text;
@@ -70,45 +78,22 @@ function CodingLabContent() {
         taskDescription 
       });
       setFeedback(result);
-      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your solution. You can now submit your application." });
+      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your solution. You can now submit your assessment." });
     } catch (error) {
-      console.error(error);
       toast({ variant: "destructive", title: "Analysis Failed", description: "The AI engine encountered an error." });
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  const handleSubmitApplication = async () => {
-    if (!user || !jobData || !feedback || !jobId) return;
+  const handleSubmitAssessment = async () => {
+    if (!user || !appData || !feedback || !appId || !db) return;
 
     setIsSubmitting(true);
     try {
-      // Final safeguard: check if application already exists
-      const existingQuery = query(
-        collection(db, 'interviews'),
-        where('candidateId', '==', user.uid),
-        where('jobId', '==', jobId)
-      );
-      const existingSnap = await getDocs(existingQuery);
-      
-      if (!existingSnap.empty) {
-        toast({ variant: 'destructive', title: 'Already Applied', description: 'You have already submitted an application for this position.' });
-        router.push('/dashboard/candidate');
-        return;
-      }
-
-      const appRef = doc(collection(db, 'interviews'));
-      const appData = {
-        id: appRef.id,
-        candidateId: user.uid,
-        hrId: jobData.hrId,
-        jobId: jobData.id,
-        company: jobData.company,
-        title: jobData.title,
-        status: 'APPLIED',
-        date: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
+      await updateDoc(doc(db, 'interviews', appId), {
+        status: 'COMPLETED',
+        updatedAt: new Date().toISOString(),
         scores: {
           technical: 0,
           coding: feedback.correctnessScore,
@@ -118,22 +103,40 @@ function CodingLabContent() {
         },
         codeSubmission: code,
         aiFeedback: feedback
-      };
+      });
 
-      await setDoc(appRef, appData);
-      toast({ title: 'Application Submitted!', description: `Your test and application for ${jobData.title} have been sent.` });
+      toast({ title: 'Assessment Submitted!', description: `Your test for ${appData.title} is now complete and under review.` });
       router.push('/dashboard/candidate');
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to submit application.' });
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to submit assessment.' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || isJobLoading || isAppLoading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  // Permission check: Must have an app and it must be SCHEDULED
+  if (!appData || appData.status !== 'SCHEDULED') {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center space-y-6">
+        <div className="p-6 rounded-full bg-destructive/10">
+          <Lock className="w-16 h-16 text-destructive" />
+        </div>
+        <div className="max-w-md space-y-2">
+          <h1 className="text-2xl font-headline font-bold">Access Restricted</h1>
+          <p className="text-muted-foreground">
+            You must have an allotted time slot to access this assessment. 
+            Please check your application status in the dashboard.
+          </p>
+        </div>
+        <Button onClick={() => router.push('/dashboard/candidate')} variant="outline">Back to Dashboard</Button>
       </div>
     );
   }
@@ -155,10 +158,10 @@ function CodingLabContent() {
               </Button>
               <div>
                 <h1 className="text-2xl font-headline font-bold">
-                  {jobData ? `Technical Assessment: ${jobData.title}` : 'Technical Lab'}
+                  {jobData ? `Assessment: ${jobData.title}` : 'Technical Lab'}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  {jobData ? `Task for ${jobData.company}` : 'Complete the task for AI evaluation.'}
+                  Task for {appData.company} • Status: {appData.status}
                 </p>
               </div>
             </div>
@@ -173,12 +176,12 @@ function CodingLabContent() {
               </Button>
               {feedback && (
                 <Button 
-                  onClick={handleSubmitApplication}
+                  onClick={handleSubmitAssessment}
                   disabled={isSubmitting}
                   className="btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold gap-2 px-8"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  Submit Application
+                  Submit Final Assessment
                 </Button>
               )}
             </div>

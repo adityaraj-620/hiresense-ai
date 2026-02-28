@@ -21,15 +21,18 @@ import {
   Zap,
   Briefcase,
   TrendingUp,
-  BarChart3
+  BarChart3,
+  CalendarDays,
+  ChevronRight
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection, query, where, updateDoc } from 'firebase/firestore';
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { useToast } from '@/hooks/use-toast';
 
 const mockChartData = [
   { name: 'Applied', value: 45, color: 'hsl(var(--primary))' },
@@ -42,6 +45,7 @@ export default function HRDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -58,23 +62,41 @@ export default function HRDashboard() {
     return query(collection(firestore, 'jobs'), where('hrId', '==', user.uid));
   }, [firestore, user]);
 
+  const appsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'interviews'), where('hrId', '==', user.uid));
+  }, [firestore, user]);
+
   const { data: userData, isLoading: isDataLoading } = useDoc(userDocRef);
   const { data: candidates, isLoading: isCandidatesLoading } = useCollection(candidatesQuery);
   const { data: jobs, isLoading: isJobsLoading } = useCollection(jobsQuery);
+  const { data: applications, isLoading: isAppsLoading } = useCollection(appsQuery);
 
   useEffect(() => {
-    // Prevent redirect glitches while data is still loading
     if (isUserLoading || isDataLoading) return;
-
     if (!user) {
       router.push('/login');
       return;
     }
-
     if (userData && userData.role !== 'HR') {
       router.push('/dashboard/candidate');
     }
   }, [user, isUserLoading, userData, isDataLoading, router]);
+
+  const allotSlot = async (appId: string) => {
+    if (!firestore) return;
+    try {
+      const appRef = doc(firestore, 'interviews', appId);
+      await updateDoc(appRef, {
+        status: 'SCHEDULED',
+        date: new Date(Date.now() + 86400000).toISOString(), // Allot for tomorrow
+        updatedAt: new Date().toISOString()
+      });
+      toast({ title: "Slot Allotted", description: "Candidate has been notified of the 24h testing window." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to allot slot." });
+    }
+  };
 
   if (isUserLoading || isDataLoading || !user || !userData) {
     return (
@@ -104,16 +126,66 @@ export default function HRDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
           <StatCard title="Total Candidates" value={candidates?.length.toString() || "0"} icon={<Users className="text-primary" />} trend="Talent Pool" />
           <StatCard title="Active Jobs" value={jobs?.filter(j => j.status === 'Published').length.toString() || "0"} icon={<Briefcase className="text-accent" />} trend="Live Now" />
-          <StatCard title="Total Jobs" value={jobs?.length.toString() || "0"} icon={<Zap className="text-purple-400" />} trend="All Statuses" />
+          <StatCard title="Pending Review" value={applications?.filter(a => a.status === 'PENDING_SCHEDULE').length.toString() || "0"} icon={<Clock className="text-purple-400" />} trend="Action Required" />
           <StatCard title="Avg Match Rate" value="84%" icon={<TrendingUp className="text-green-400" />} trend="AI Precision" />
         </div>
 
-        <Tabs defaultValue="jobs" className="space-y-6">
+        <Tabs defaultValue="applications" className="space-y-6">
           <TabsList className="bg-card border border-white/10">
-            <TabsTrigger value="jobs" className="flex items-center gap-2"><Briefcase className="w-4 h-4" /> Job Postings</TabsTrigger>
-            <TabsTrigger value="candidates" className="flex items-center gap-2"><Users className="w-4 h-4" /> Candidates</TabsTrigger>
+            <TabsTrigger value="applications" className="flex items-center gap-2"><Briefcase className="w-4 h-4" /> Applications</TabsTrigger>
+            <TabsTrigger value="jobs" className="flex items-center gap-2"><Zap className="w-4 h-4" /> Job Postings</TabsTrigger>
+            <TabsTrigger value="candidates" className="flex items-center gap-2"><Users className="w-4 h-4" /> Talent Hub</TabsTrigger>
             <TabsTrigger value="analytics" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" /> Analytics</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="applications">
+             <Card className="glass border-white/5 overflow-hidden">
+              <Table>
+                <TableHeader className="bg-white/5">
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Job Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Applied At</TableHead>
+                    <TableHead className="text-right">Workflow</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isAppsLoading ? (
+                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                  ) : applications?.length ? (
+                    applications.map(app => (
+                      <TableRow key={app.id}>
+                        <TableCell className="font-medium">Candidate #{app.candidateId?.slice(0, 5)}</TableCell>
+                        <TableCell className="text-muted-foreground">{app.title}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={cn(
+                            app.status === 'PENDING_SCHEDULE' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
+                            app.status === 'SCHEDULED' ? 'border-primary/30 text-primary bg-primary/5' : 
+                            'border-green-500/30 text-green-400 bg-green-500/5'
+                          )}>
+                            {app.status?.replace('_', ' ')}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right">
+                          {app.status === 'PENDING_SCHEDULE' ? (
+                            <Button size="sm" onClick={() => allotSlot(app.id)} className="bg-primary text-background font-bold gap-2">
+                              <CalendarDays className="w-3 h-3" /> Allot Slot
+                            </Button>
+                          ) : (
+                            <Button variant="ghost" size="sm" onClick={() => router.push(`/interview/${app.id}`)}>View Profile</Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No applications to review.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
 
           <TabsContent value="jobs">
             <Card className="glass border-white/5 overflow-hidden">
