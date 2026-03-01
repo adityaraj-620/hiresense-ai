@@ -161,7 +161,7 @@ function CodingLabContent() {
                   {jobData ? `Assessment: ${jobData.title}` : 'Technical Lab'}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Task for {appData.company} • Status: {appData.status}
+                  Task for {appData.company || 'Tech Company'} • Status: {appData.status}
                 </p>
               </div>
             </div>
