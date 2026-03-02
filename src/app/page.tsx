@@ -1,52 +1,76 @@
 
+"use client";
+
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, Zap, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { FeatureGrid } from '@/components/shared/feature-grid';
-import { SpiralAnimation } from '@/components/ui/spiral-animation';
+import { MovingBackground } from '@/components/ui/moving-background';
+import { motion } from 'framer-motion';
 
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-black">
       <Navbar />
       
-      {/* Hero Section with Cinematic Animation */}
+      {/* Hero Section with Cinematic Three.js Animation */}
       <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
         {/* Cinematic Background Layer */}
         <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black z-10" />
-          <SpiralAnimation />
+          <MovingBackground />
         </div>
 
         <div className="container mx-auto text-center max-w-4xl relative z-20 px-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold mb-8 animate-pulse-glow tracking-[0.2em] uppercase">
+          <motion.div 
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold mb-8 animate-pulse-glow tracking-[0.2em] uppercase"
+          >
             <Zap className="w-3 h-3" />
             <span>AI-Powered Recruitment Intelligence</span>
-          </div>
+          </motion.div>
           
-          <h1 className="text-5xl md:text-8xl font-headline font-extrabold mb-8 tracking-tighter leading-none">
+          <motion.h1 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.2 }}
+            className="text-6xl md:text-8xl font-headline font-extrabold mb-8 tracking-tighter leading-none"
+          >
             Master the <br />
-            <span className="gradient-text">Future of Hiring</span>
-          </h1>
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-primary to-accent">
+              Future of Hiring
+            </span>
+          </motion.h1>
           
-          <p className="text-muted-foreground text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed font-body opacity-80">
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.4 }}
+            className="text-muted-foreground text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed font-body opacity-80"
+          >
             Automate resumes, evaluate code in real-time, and detect candidate potential. HireSense AI turns interviews into data-driven decisions.
-          </p>
+          </motion.p>
           
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.6 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-6"
+          >
             <Link href="/signup">
-              <Button size="lg" className="h-14 px-10 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold text-lg rounded-2xl">
+              <Button size="lg" className="h-14 px-10 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold text-lg rounded-2xl transition-transform hover:scale-105">
                 Get Started Free
                 <ChevronRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
             <Link href="/login">
-              <Button size="lg" variant="outline" className="h-14 px-10 border-white/10 hover:bg-white/5 font-bold text-lg rounded-2xl">
+              <Button size="lg" variant="outline" className="h-14 px-10 border-white/10 hover:bg-white/5 font-bold text-lg rounded-2xl transition-transform hover:scale-105">
                 Enter Portal
               </Button>
             </Link>
-          </div>
+          </motion.div>
         </div>
 
         {/* Decorative Scroll Hint */}
@@ -72,7 +96,7 @@ export default function Home() {
             <div className="p-2 rounded-xl bg-gradient-to-br from-primary to-accent">
               <BrainCircuit className="w-6 h-6 text-background" />
             </div>
-            <span className="font-headline font-bold text-2xl tracking-tight">HireSense AI</span>
+            <span className="font-headline font-bold text-2xl tracking-tight text-white">HireSense AI</span>
           </div>
           <p className="text-sm text-muted-foreground max-w-md mx-auto leading-loose">
             © 2024 HireSense AI. Premium SaaS for modern hiring teams worldwide. 
