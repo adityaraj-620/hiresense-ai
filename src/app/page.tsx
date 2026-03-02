@@ -1,75 +1,83 @@
+
 import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, Zap } from 'lucide-react';
-import Image from 'next/image';
+import { BrainCircuit, Zap, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { FeatureGrid } from '@/components/shared/feature-grid';
+import { SpiralAnimation } from '@/components/ui/spiral-animation';
 
 export default function Home() {
-  const dashboardImg = PlaceHolderImages.find(img => img.id === 'hero-dashboard');
-
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-black">
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4">
-        <div className="container mx-auto text-center max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold mb-6 animate-pulse-glow">
+      {/* Hero Section with Cinematic Animation */}
+      <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+        {/* Cinematic Background Layer */}
+        <div className="absolute inset-0 z-0">
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black z-10" />
+          <SpiralAnimation />
+        </div>
+
+        <div className="container mx-auto text-center max-w-4xl relative z-20 px-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold mb-8 animate-pulse-glow tracking-[0.2em] uppercase">
             <Zap className="w-3 h-3" />
-            <span>AI-POWERED INTELLIGENT HIRING</span>
+            <span>AI-Powered Recruitment Intelligence</span>
           </div>
-          <h1 className="text-5xl md:text-7xl font-headline font-extrabold mb-6 tracking-tight">
-            Hire Smarter with <br />
-            <span className="gradient-text">GenAI Intelligence</span>
+          
+          <h1 className="text-5xl md:text-8xl font-headline font-extrabold mb-8 tracking-tighter leading-none">
+            Master the <br />
+            <span className="gradient-text">Future of Hiring</span>
           </h1>
-          <p className="text-muted-foreground text-lg md:text-xl mb-10 max-w-2xl mx-auto leading-relaxed font-body">
-            Automate resumes, evaluate code in real-time, and detect candidate emotions. The enterprise platform that turns interviews into data-driven decisions.
+          
+          <p className="text-muted-foreground text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed font-body opacity-80">
+            Automate resumes, evaluate code in real-time, and detect candidate potential. HireSense AI turns interviews into data-driven decisions.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+          
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
             <Link href="/signup">
-              <Button size="lg" className="h-12 px-8 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold">
-                Start Hiring Now
+              <Button size="lg" className="h-14 px-10 btn-glow bg-gradient-to-r from-primary to-accent text-background font-bold text-lg rounded-2xl">
+                Get Started Free
+                <ChevronRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
-            <Link href="/signup">
-              <Button size="lg" variant="outline" className="h-12 px-8 border-white/10 hover:bg-white/5 font-bold">
-                View Demo
+            <Link href="/login">
+              <Button size="lg" variant="outline" className="h-14 px-10 border-white/10 hover:bg-white/5 font-bold text-lg rounded-2xl">
+                Enter Portal
               </Button>
             </Link>
           </div>
+        </div>
 
-          <div className="relative group rounded-2xl overflow-hidden border border-white/10 glass shadow-2xl mb-24">
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-            <Image
-              src={dashboardImg?.imageUrl || 'https://picsum.photos/seed/hiresense-dashboard/1200/800'}
-              alt="Dashboard Preview"
-              width={1200}
-              height={800}
-              className="w-full h-auto opacity-80 group-hover:scale-105 transition-transform duration-700"
-              data-ai-hint="dashboard analytics"
-            />
-          </div>
-
-          {/* Features Section */}
-          <div className="py-12">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-headline font-bold mb-4">Powerful Features for Modern Teams</h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">Everything you need to streamline your recruitment process with the power of Generative AI.</p>
-            </div>
-            <FeatureGrid />
-          </div>
+        {/* Decorative Scroll Hint */}
+        <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-30 animate-bounce">
+          <div className="w-px h-12 bg-gradient-to-b from-white to-transparent" />
         </div>
       </section>
 
-      <footer className="mt-auto py-12 border-t border-white/5">
-        <div className="container mx-auto px-4 text-center">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <BrainCircuit className="w-5 h-5 text-primary" />
-            <span className="font-headline font-bold">HireSense AI</span>
+      {/* Main Content Area */}
+      <section className="py-32 bg-black relative">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="text-center mb-24">
+            <h2 className="text-4xl md:text-5xl font-headline font-bold mb-6">Built for Modern Teams</h2>
+            <p className="text-muted-foreground max-w-xl mx-auto text-lg">Everything you need to streamline your recruitment process with the power of Generative AI.</p>
           </div>
-          <p className="text-sm text-muted-foreground">© 2024 HireSense AI. Premium SaaS for Modern Hiring Teams.</p>
+          <FeatureGrid />
+        </div>
+      </section>
+
+      <footer className="py-20 border-t border-white/5 bg-black">
+        <div className="container mx-auto px-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-6">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-primary to-accent">
+              <BrainCircuit className="w-6 h-6 text-background" />
+            </div>
+            <span className="font-headline font-bold text-2xl tracking-tight">HireSense AI</span>
+          </div>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto leading-loose">
+            © 2024 HireSense AI. Premium SaaS for modern hiring teams worldwide. 
+            All intelligence engines are powered by Gemini 2.5.
+          </p>
         </div>
       </footer>
     </div>
