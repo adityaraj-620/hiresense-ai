@@ -74,11 +74,21 @@
         "title": { "type": "string" },
         "status": { 
           "type": "string", 
-          "enum": ["PENDING_REVIEW", "PENDING_SCHEDULE", "SCHEDULED", "COMPLETED", "REJECTED", "HIRED"] 
+          "enum": ["PENDING_REVIEW", "PENDING_SCHEDULE", "SCHEDULED", "COMPLETED", "INTERVIEW_SCHEDULED", "REJECTED", "HIRED"] 
         },
         "resumeData": { "type": "string", "description": "Base64 encoded resume data URI." },
         "parsedSkills": { "type": "array", "items": { "type": "string" } },
-        "date": { "type": "string", "format": "date-time", "description": "Scheduled time for the test." },
+        "codingResult": { "type": "object" },
+        "scores": {
+          "type": "object",
+          "properties": {
+            "technical": { "type": "number" },
+            "coding": { "type": "number" },
+            "aptitude": { "type": "number" },
+            "communication": { "type": "number" }
+          }
+        },
+        "date": { "type": "string", "format": "date-time", "description": "Scheduled time for the test or interview." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "candidateId", "jobId", "status", "createdAt"]

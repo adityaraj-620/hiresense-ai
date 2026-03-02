@@ -129,10 +129,16 @@ function CodingLabContent() {
       setFeedback(result);
 
       if (isTestMode && appDocRef) {
-        // 2. Update the interview document to mark as complete and store scores
+        // 2. Update the interview document with detailed scores
         await updateDoc(appDocRef, {
           status: 'COMPLETED',
           codingResult: result,
+          scores: {
+            technical: result.readabilityScore * 10,
+            coding: result.correctnessScore,
+            aptitude: 75, // Default for now, could be updated by Soft Skills Lab
+            communication: 80 // Default for now
+          },
           updatedAt: new Date().toISOString()
         });
         

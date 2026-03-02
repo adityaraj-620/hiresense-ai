@@ -5,36 +5,31 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { 
   Users, 
-  Search, 
   Plus, 
   Brain, 
-  CheckCircle2, 
   Clock, 
   Video,
   Loader2,
   Zap,
   Briefcase,
-  TrendingUp,
   BarChart3,
   CalendarDays,
-  ChevronRight,
   FileText,
   UserCheck,
-  XCircle
+  XCircle,
+  Eye
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
 import { doc, collection, query, where, updateDoc } from 'firebase/firestore';
-import { FeatureGrid } from '@/components/shared/feature-grid';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 
@@ -207,7 +202,9 @@ export default function HRDashboard() {
                             app.status === 'PENDING_REVIEW' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
                             app.status === 'PENDING_SCHEDULE' ? 'border-primary/30 text-primary bg-primary/5' : 
                             app.status === 'SCHEDULED' ? 'border-accent/30 text-accent bg-accent/5' : 
-                            'border-green-500/30 text-green-400 bg-green-500/5'
+                            app.status === 'COMPLETED' ? 'border-blue-500/30 text-blue-400 bg-blue-500/5' :
+                            app.status === 'INTERVIEW_SCHEDULED' ? 'border-green-500/30 text-green-400 bg-green-500/5' :
+                            'border-white/10 text-muted-foreground'
                           )}>
                             {app.status?.replace('_', ' ')}
                           </Badge>
@@ -222,8 +219,12 @@ export default function HRDashboard() {
                             <Button size="sm" onClick={() => allotSlot(app.id)} className="bg-primary text-background font-bold gap-2">
                               <CalendarDays className="w-3 h-3" /> Allot Slot
                             </Button>
+                          ) : app.status === 'COMPLETED' || app.status === 'INTERVIEW_SCHEDULED' ? (
+                            <Button size="sm" variant="outline" onClick={() => router.push(`/interview/${app.id}`)} className="border-primary/20 text-primary gap-2">
+                              <Eye className="w-3 h-3" /> {app.status === 'COMPLETED' ? 'Review Results' : 'View Interview'}
+                            </Button>
                           ) : (
-                            <Button variant="ghost" size="sm" onClick={() => router.push(`/interview/${app.id}`)}>View Profile</Button>
+                            <Button variant="ghost" size="sm" disabled>Processed</Button>
                           )}
                         </TableCell>
                       </TableRow>
@@ -302,7 +303,7 @@ export default function HRDashboard() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow><TableCell colSpan={3} className="text-center py-12 text-muted-foreground">No candidates registered yet.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={3} className="text-center py-12 text-muted-foreground">No candidates registered yet.</TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -332,7 +333,7 @@ export default function HRDashboard() {
               </Card>
               <Card className="glass border-white/5 p-6 flex flex-col justify-center text-center space-y-4">
                 <div className="p-4 rounded-full bg-accent/10 w-16 h-16 mx-auto flex items-center justify-center">
-                  <CheckCircle2 className="w-8 h-8 text-accent" />
+                  <UserCheck className="w-8 h-8 text-accent" />
                 </div>
                 <div>
                   <h3 className="text-2xl font-bold">82%</h3>
