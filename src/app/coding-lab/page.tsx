@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/shared/navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,18 +20,27 @@ import {
   Brain,
   Code,
   Terminal,
-  RotateCcw
+  RotateCcw,
+  Send
 } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { codeAnalysisAndFeedback, CodeAnalysisAndFeedbackOutput } from '@/ai/flows/code-analysis-and-feedback-flow';
 import { generatePracticeChallenge, PracticeChallengeOutput } from '@/ai/flows/generate-practice-challenge';
 import { useToast } from '@/hooks/use-toast';
 
 function CodingLabContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   
+  // URL Params for formal recruitment tests
+  const jobId = searchParams.get('jobId');
+  const appId = searchParams.get('appId');
+  const isTestMode = !!(jobId && appId);
+
   const [step, setStep] = useState<'setup' | 'coding'>('setup');
   const [setup, setSetup] = useState({
     language: 'JavaScript',
@@ -42,14 +51,49 @@ function CodingLabContent() {
   const [currentTask, setCurrentTask] = useState<PracticeChallengeOutput | null>(null);
   const [code, setCode] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<CodeAnalysisAndFeedbackOutput | null>(null);
+
+  // Fetch Job and Interview data if in Test Mode
+  const jobDocRef = useMemoFirebase(() => (isTestMode && firestore) ? doc(firestore, 'jobs', jobId!) : null, [firestore, jobId, isTestMode]);
+  const appDocRef = useMemoFirebase(() => (isTestMode && firestore) ? doc(firestore, 'interviews', appId!) : null, [firestore, appId, isTestMode]);
+  
+  const { data: jobData, isLoading: isJobLoading } = useDoc(jobDocRef);
+  const { data: appData, isLoading: isAppLoading } = useDoc(appDocRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
+
+  // If in test mode, skip setup and load the specific recruitment question
+  useEffect(() => {
+    if (isTestMode && jobData && appData) {
+      if (appData.status !== 'SCHEDULED') {
+        toast({ variant: "destructive", title: "Access Denied", description: "You cannot access this test yet." });
+        router.push('/dashboard/candidate');
+        return;
+      }
+
+      // Extract the coding question selected by HR
+      const codingQuestions = jobData.aiQuestions?.coding || [];
+      const selectedIds = jobData.selectedQuestionIds || [];
+      const targetQuestion = codingQuestions.find((q: any) => selectedIds.includes(q.id));
+
+      if (targetQuestion) {
+        setCurrentTask({
+          title: targetQuestion.text.slice(0, 40) + '...',
+          problemStatement: targetQuestion.text,
+          starterCode: "// Enter your solution here..."
+        });
+        setCode("// Enter your solution here...");
+        setStep('coding');
+      } else {
+        toast({ variant: "destructive", title: "Config Error", description: "No coding challenge found for this role." });
+      }
+    }
+  }, [isTestMode, jobData, appData, router, toast]);
 
   const handleGenerateChallenge = async () => {
     setIsGenerating(true);
@@ -67,33 +111,50 @@ function CodingLabContent() {
     }
   };
 
-  const handleAnalyzeCode = async () => {
-    if (!code.trim()) {
-      toast({ variant: "destructive", title: "Empty Code", description: "Please write some code before analysis." });
+  const handleSubmitTest = async () => {
+    if (!code.trim() || code === "// Enter your solution here...") {
+      toast({ variant: "destructive", title: "Empty Submission", description: "Please write some code before submitting." });
       return;
     }
 
-    setIsAnalyzing(true);
-    setFeedback(null);
+    setIsSubmitting(true);
     
     try {
+      // 1. Analyze the code
       const result = await codeAnalysisAndFeedback({ 
         code, 
         taskDescription: currentTask?.problemStatement || "General code review."
       });
+      
       setFeedback(result);
-      toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your code." });
+
+      if (isTestMode && appDocRef) {
+        // 2. Update the interview document to mark as complete and store scores
+        await updateDoc(appDocRef, {
+          status: 'COMPLETED',
+          codingResult: result,
+          updatedAt: new Date().toISOString()
+        });
+        
+        toast({ title: "Test Submitted", description: "Your final code and AI analysis have been sent to HR." });
+        router.push('/dashboard/candidate');
+      } else {
+        toast({ title: "Analysis Complete", description: "HireSense AI has reviewed your practice code." });
+      }
     } catch (error) {
-      toast({ variant: "destructive", title: "Analysis Failed", description: "The AI review engine encountered an error." });
+      toast({ variant: "destructive", title: "Submission Failed", description: "The AI evaluation engine encountered an error." });
     } finally {
-      setIsAnalyzing(false);
+      setIsSubmitting(false);
     }
   };
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || (isTestMode && (isJobLoading || isAppLoading)) || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          <p className="text-sm text-muted-foreground animate-pulse">Syncing Test Environment...</p>
+        </div>
       </div>
     );
   }
@@ -108,41 +169,45 @@ function CodingLabContent() {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => step === 'coding' ? setStep('setup') : router.back()}
+                onClick={() => step === 'coding' && !isTestMode ? setStep('setup') : router.back()}
                 className="rounded-full hover:bg-white/5"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-headline font-bold">Coding Lab: Practice Hub</h1>
+                <h1 className="text-2xl font-headline font-bold">
+                  {isTestMode ? `Recruitment Test: ${jobData?.title}` : 'Coding Lab: Practice Hub'}
+                </h1>
                 <p className="text-sm text-muted-foreground uppercase tracking-widest font-bold">
-                  {step === 'setup' ? 'Configure Your Session' : `Level: ${setup.difficulty} • ${setup.language}`}
+                  {isTestMode ? `Phase: Technical Assessment • ${jobData?.company}` : (step === 'setup' ? 'Configure Your Session' : `Level: ${setup.difficulty} • ${setup.language}`)}
                 </p>
               </div>
             </div>
             {step === 'coding' && (
               <div className="flex items-center gap-3">
+                {!isTestMode && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setStep('setup')}
+                    className="border-white/10 text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    New Session
+                  </Button>
+                )}
                 <Button 
-                  variant="outline" 
-                  onClick={() => setStep('setup')}
-                  className="border-white/10 text-muted-foreground hover:text-foreground"
-                >
-                  <RotateCcw className="w-4 h-4 mr-2" />
-                  New Session
-                </Button>
-                <Button 
-                  onClick={handleAnalyzeCode}
-                  disabled={isAnalyzing}
+                  onClick={handleSubmitTest}
+                  disabled={isSubmitting}
                   className="btn-glow bg-primary text-background font-bold gap-2 px-6"
                 >
-                  {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  Review My Code
+                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {isTestMode ? 'Submit Final Answer' : 'Review My Code'}
                 </Button>
               </div>
             )}
           </div>
 
-          {step === 'setup' ? (
+          {step === 'setup' && !isTestMode ? (
             <div className="max-w-2xl mx-auto py-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <Card className="glass border-primary/20 bg-primary/5">
                 <CardHeader className="text-center pb-8 border-b border-white/5">
@@ -212,11 +277,13 @@ function CodingLabContent() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in duration-500">
               <div className="lg:col-span-1 space-y-4">
-                <Card className="glass border-primary/20 bg-primary/5 h-full overflow-y-auto max-h-[calc(100vh-280px)]">
+                <Card className="glass border-primary/20 bg-primary/5 h-full overflow-y-auto max-h-[calc(100vh-280px)] shadow-2xl">
                   <CardHeader className="pb-2 border-b border-primary/10">
                     <div className="flex items-center gap-2 text-primary">
                       <Brain className="w-5 h-5" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-wider">Practice Challenge</CardTitle>
+                      <CardTitle className="text-sm font-bold uppercase tracking-wider">
+                        {isTestMode ? 'Recruitment Task' : 'Practice Challenge'}
+                      </CardTitle>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-4 space-y-4">
@@ -260,7 +327,7 @@ function CodingLabContent() {
                   </div>
                 </Card>
 
-                {feedback && (
+                {feedback && !isTestMode && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <Card className="glass border-white/5 bg-primary/5">
                       <CardHeader className="pb-4">
