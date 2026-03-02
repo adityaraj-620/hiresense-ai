@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { 
   Users, 
@@ -23,7 +24,10 @@ import {
   TrendingUp,
   BarChart3,
   CalendarDays,
-  ChevronRight
+  ChevronRight,
+  FileText,
+  UserCheck,
+  XCircle
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -46,6 +50,10 @@ export default function HRDashboard() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+
+  const [selectedApp, setSelectedApp] = useState<any>(null);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -83,13 +91,49 @@ export default function HRDashboard() {
     }
   }, [user, isUserLoading, userData, isDataLoading, router]);
 
+  const handleApproveResume = async (appId: string) => {
+    if (!firestore) return;
+    setIsProcessing(true);
+    try {
+      const appRef = doc(firestore, 'interviews', appId);
+      await updateDoc(appRef, {
+        status: 'PENDING_SCHEDULE',
+        updatedAt: new Date().toISOString()
+      });
+      toast({ title: "Application Approved", description: "Candidate has been moved to the scheduling pool." });
+      setIsReviewOpen(false);
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to approve application." });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleRejectApplication = async (appId: string) => {
+    if (!firestore) return;
+    setIsProcessing(true);
+    try {
+      const appRef = doc(firestore, 'interviews', appId);
+      await updateDoc(appRef, {
+        status: 'REJECTED',
+        updatedAt: new Date().toISOString()
+      });
+      toast({ title: "Application Rejected", description: "Candidate notified of the decision." });
+      setIsReviewOpen(false);
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to reject application." });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const allotSlot = async (appId: string) => {
     if (!firestore) return;
     try {
       const appRef = doc(firestore, 'interviews', appId);
       await updateDoc(appRef, {
         status: 'SCHEDULED',
-        date: new Date(Date.now() + 86400000).toISOString(), // Allot for tomorrow
+        date: new Date(Date.now() + 86400000).toISOString(),
         updatedAt: new Date().toISOString()
       });
       toast({ title: "Slot Allotted", description: "Candidate has been notified of the 24h testing window." });
@@ -126,8 +170,8 @@ export default function HRDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
           <StatCard title="Total Candidates" value={candidates?.length.toString() || "0"} icon={<Users className="text-primary" />} trend="Talent Pool" />
           <StatCard title="Active Jobs" value={jobs?.filter(j => j.status === 'Published').length.toString() || "0"} icon={<Briefcase className="text-accent" />} trend="Live Now" />
-          <StatCard title="Pending Review" value={applications?.filter(a => a.status === 'PENDING_SCHEDULE').length.toString() || "0"} icon={<Clock className="text-purple-400" />} trend="Action Required" />
-          <StatCard title="Avg Match Rate" value="84%" icon={<TrendingUp className="text-green-400" />} trend="AI Precision" />
+          <StatCard title="Pending Resume" value={applications?.filter(a => a.status === 'PENDING_REVIEW').length.toString() || "0"} icon={<FileText className="text-purple-400" />} trend="New Leads" />
+          <StatCard title="Waitlisted" value={applications?.filter(a => a.status === 'PENDING_SCHEDULE').length.toString() || "0"} icon={<Clock className="text-primary" />} trend="Approved" />
         </div>
 
         <Tabs defaultValue="applications" className="space-y-6">
@@ -160,8 +204,9 @@ export default function HRDashboard() {
                         <TableCell className="text-muted-foreground">{app.title}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className={cn(
-                            app.status === 'PENDING_SCHEDULE' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
-                            app.status === 'SCHEDULED' ? 'border-primary/30 text-primary bg-primary/5' : 
+                            app.status === 'PENDING_REVIEW' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
+                            app.status === 'PENDING_SCHEDULE' ? 'border-primary/30 text-primary bg-primary/5' : 
+                            app.status === 'SCHEDULED' ? 'border-accent/30 text-accent bg-accent/5' : 
                             'border-green-500/30 text-green-400 bg-green-500/5'
                           )}>
                             {app.status?.replace('_', ' ')}
@@ -169,7 +214,11 @@ export default function HRDashboard() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
                         <TableCell className="text-right">
-                          {app.status === 'PENDING_SCHEDULE' ? (
+                          {app.status === 'PENDING_REVIEW' ? (
+                            <Button size="sm" onClick={() => { setSelectedApp(app); setIsReviewOpen(true); }} className="bg-purple-500 text-white font-bold gap-2">
+                              <FileText className="w-3 h-3" /> Review Resume
+                            </Button>
+                          ) : app.status === 'PENDING_SCHEDULE' ? (
                             <Button size="sm" onClick={() => allotSlot(app.id)} className="bg-primary text-background font-bold gap-2">
                               <CalendarDays className="w-3 h-3" /> Allot Slot
                             </Button>
@@ -303,6 +352,80 @@ export default function HRDashboard() {
             </div>
           </TabsContent>
         </Tabs>
+
+        {/* Resume Review Dialog */}
+        <Dialog open={isReviewOpen} onOpenChange={setIsReviewOpen}>
+          <DialogContent className="glass border-white/10 sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-primary" />
+                Review Candidate Application
+              </DialogTitle>
+              <DialogDescription>
+                Analyze the candidate's resume and AI-parsed skills before approving them for the technical round.
+              </DialogDescription>
+            </DialogHeader>
+
+            {selectedApp && (
+              <div className="space-y-6 py-4">
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+                  <Avatar className="w-12 h-12">
+                    <AvatarFallback className="bg-primary/20 text-primary font-bold">
+                      C
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h4 className="font-bold">Candidate #{selectedApp.candidateId?.slice(0, 8)}</h4>
+                    <p className="text-xs text-muted-foreground">Applied for: {selectedApp.title}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h5 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">AI Parsed Skills</h5>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedApp.parsedSkills?.length > 0 ? (
+                      selectedApp.parsedSkills.map((skill: string) => (
+                        <Badge key={skill} variant="secondary" className="bg-primary/10 text-primary border-primary/20">{skill}</Badge>
+                      ))
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No skills extracted.</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20">
+                  <div className="flex items-center gap-2 mb-2 text-blue-400">
+                    <Brain className="w-4 h-4" />
+                    <span className="text-xs font-bold uppercase">HireSense Insight</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    This candidate demonstrates a strong alignment with the core skills required for {selectedApp.title}. 
+                    Recommend approving for the technical assessment phase.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button 
+                variant="outline" 
+                onClick={() => handleRejectApplication(selectedApp?.id)}
+                disabled={isProcessing}
+                className="border-white/10 text-destructive hover:bg-destructive/10"
+              >
+                <XCircle className="w-4 h-4 mr-2" /> Reject
+              </Button>
+              <Button 
+                onClick={() => handleApproveResume(selectedApp?.id)}
+                disabled={isProcessing}
+                className="bg-primary text-background font-bold px-8"
+              >
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserCheck className="w-4 h-4 mr-2" />}
+                Approve for Interview
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

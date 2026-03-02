@@ -74,8 +74,10 @@
         "title": { "type": "string" },
         "status": { 
           "type": "string", 
-          "enum": ["PENDING_SCHEDULE", "SCHEDULED", "COMPLETED", "REJECTED", "HIRED"] 
+          "enum": ["PENDING_REVIEW", "PENDING_SCHEDULE", "SCHEDULED", "COMPLETED", "REJECTED", "HIRED"] 
         },
+        "resumeData": { "type": "string", "description": "Base64 encoded resume data URI." },
+        "parsedSkills": { "type": "array", "items": { "type": "string" } },
         "date": { "type": "string", "format": "date-time", "description": "Scheduled time for the test." },
         "createdAt": { "type": "string", "format": "date-time" }
       },

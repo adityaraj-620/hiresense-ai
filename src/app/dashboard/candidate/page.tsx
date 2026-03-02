@@ -30,7 +30,8 @@ import {
   Sparkles,
   Search,
   PlayCircle,
-  Clock
+  Clock,
+  FileText
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -199,7 +200,9 @@ export default function CandidateDashboard() {
     if (item.status === 'SCHEDULED') {
       router.push(`/coding-lab?jobId=${item.jobId}&appId=${item.id}`);
     } else if (item.status === 'PENDING_SCHEDULE') {
-      toast({ title: "Waiting for Slot", description: "The company will allot a time slot for your test soon. Check back later." });
+      toast({ title: "Waiting for Slot", description: "HR has approved your resume. They will allot a time slot for your test soon." });
+    } else if (item.status === 'PENDING_REVIEW') {
+      toast({ title: "Resume Under Review", description: "Your application is currently being screened by HR." });
     }
   };
 
@@ -513,16 +516,23 @@ export default function CandidateDashboard() {
                                     <Clock className="w-3 h-3" /> Slot Allotted
                                   </div>
                                 ) : item.status === 'PENDING_SCHEDULE' ? (
-                                  <div className="text-purple-400 text-xs font-bold">Waiting for Slot</div>
+                                  <div className="text-primary text-xs font-bold flex items-center gap-2">
+                                    <User className="w-3 h-3" /> Approved: Waitlisting
+                                  </div>
+                                ) : item.status === 'PENDING_REVIEW' ? (
+                                  <div className="text-purple-400 text-xs font-bold flex items-center gap-2">
+                                    <Clock className="w-3 h-3" /> Application Pending
+                                  </div>
                                 ) : (
-                                  <div className="text-green-400 text-xs font-bold">Review Complete</div>
+                                  <div className="text-green-400 text-xs font-bold">Round Complete</div>
                                 )}
                               </div>
                               <div className={cn(
                                 "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
                                 item.status === 'COMPLETED' && "bg-green-400/10 text-green-400 border border-green-500/20",
                                 item.status === 'SCHEDULED' && "bg-primary/20 text-primary border border-primary/30 animate-pulse",
-                                item.status === 'PENDING_SCHEDULE' && "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                                item.status === 'PENDING_SCHEDULE' && "bg-primary/10 text-primary border border-primary/20",
+                                item.status === 'PENDING_REVIEW' && "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                               )}>
                                 {item.status === 'SCHEDULED' ? 'READY' : item.status?.replace('_', ' ') || 'PENDING'}
                               </div>
