@@ -22,6 +22,7 @@ import {
   PolarAngleAxis
 } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export default function InterviewPage() {
   const { interviewId } = useParams() as { interviewId: string };
@@ -30,41 +31,24 @@ export default function InterviewPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [role, setRole] = useState<'HR' | 'Candidate' | null>(null);
   const [showLiveRoom, setShowLiveRoom] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
 
+  // Top-level hooks for data fetching
+  const userDocRef = useMemoFirebase(() => (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: userData, isLoading: isUserDataLoading } = useDoc(userDocRef);
+  
   const interviewDocRef = useMemoFirebase(() => (firestore && interviewId) ? doc(firestore, 'interviews', interviewId) : null, [firestore, interviewId]);
   const { data: interview, isLoading: isInterviewLoading } = useDoc(interviewDocRef);
+
+  const role = userData?.role;
 
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
-      return;
     }
-
-    if (user && firestore) {
-      const userDocRef = doc(firestore, 'users', user.uid);
-      useDoc(userDocRef).data?.then((userData: any) => {
-        setRole(userData?.role || 'Candidate');
-      });
-    }
-  }, [user, isUserLoading, firestore, router]);
-
-  // Temporary fix for nested hook issue: manually set role from user doc
-  useEffect(() => {
-    if (user && firestore) {
-      const fetchRole = async () => {
-        const { getDoc } = await import('firebase/firestore');
-        const docSnap = await getDoc(doc(firestore, 'users', user.uid));
-        if (docSnap.exists()) {
-          setRole(docSnap.data().role);
-        }
-      };
-      fetchRole();
-    }
-  }, [user, firestore]);
+  }, [user, isUserLoading, router]);
 
   const handleScheduleInterview = async () => {
     if (!scheduleDate || !interviewDocRef) {
@@ -86,7 +70,7 @@ export default function InterviewPage() {
     }
   };
 
-  if (isUserLoading || isInterviewLoading || !role || !interview) {
+  if (isUserLoading || isInterviewLoading || isUserDataLoading || !userData || !interview) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -101,7 +85,7 @@ export default function InterviewPage() {
   if (showLiveRoom || (interview.status === 'INTERVIEW_SCHEDULED' && role === 'Candidate')) {
      return <InterviewRoom 
       interviewId={interviewId} 
-      role={role} 
+      role={role as 'HR' | 'Candidate'} 
       onLeave={() => setShowLiveRoom(false)} 
     />;
   }
