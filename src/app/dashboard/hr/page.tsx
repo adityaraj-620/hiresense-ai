@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from 'react';
@@ -44,6 +45,7 @@ import { doc, collection, query, where, updateDoc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
+import { GlowingEffect } from '@/components/ui/glowing-effect';
 
 const mockChartData = [
   { name: 'Applied', value: 45, color: 'hsl(var(--primary))' },
@@ -196,202 +198,207 @@ export default function HRDashboard() {
             <TabsTrigger value="analytics" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" /> Analytics</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="applications" className="space-y-6">
-             <Card className="glass border-white/5 overflow-hidden">
-              <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow>
-                    <TableHead>Candidate</TableHead>
-                    <TableHead>Job Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Applied At</TableHead>
-                    <TableHead className="text-right">Workflow</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isAppsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : applications?.length ? (
-                    applications.map(app => (
-                      <TableRow key={app.id}>
-                        <TableCell className="font-medium">Candidate #{app.candidateId?.slice(0, 5)}</TableCell>
-                        <TableCell className="text-muted-foreground">{app.title}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className={cn(
-                            app.status === 'PENDING_REVIEW' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
-                            app.status === 'PENDING_SCHEDULE' ? 'border-primary/30 text-primary bg-primary/5' : 
-                            app.status === 'SCHEDULED' ? 'border-accent/30 text-accent bg-accent/5' : 
-                            app.status === 'COMPLETED' ? 'border-blue-500/30 text-blue-400 bg-blue-500/5' :
-                            app.status === 'INTERVIEW_SCHEDULED' ? 'border-green-500/30 text-green-400 bg-green-500/5' :
-                            'border-white/10 text-muted-foreground'
-                          )}>
-                            {app.status?.replace('_', ' ')}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell className="text-right">
-                          {app.status === 'PENDING_REVIEW' ? (
-                            <Button size="sm" onClick={() => { setSelectedApp(app); setIsReviewOpen(true); }} className="bg-purple-500 text-white font-bold gap-2">
-                              <FileText className="w-3 h-3" /> Review Resume
-                            </Button>
-                          ) : app.status === 'PENDING_SCHEDULE' ? (
-                            <Button size="sm" onClick={() => allotSlot(app.id)} className="bg-primary text-background font-bold gap-2">
-                              <CalendarDays className="w-3 h-3" /> Allot Slot
-                            </Button>
-                          ) : app.status === 'COMPLETED' || app.status === 'INTERVIEW_SCHEDULED' ? (
-                            <Button size="sm" variant="outline" onClick={() => router.push(`/interview/${app.id}`)} className="border-primary/20 text-primary gap-2">
-                              <Eye className="w-3 h-3" /> {app.status === 'COMPLETED' ? 'Review Results' : 'View Interview'}
-                            </Button>
-                          ) : (
-                            <Button variant="ghost" size="sm" disabled>Processed</Button>
-                          )}
-                        </TableCell>
+          <div className="relative p-1">
+            <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} />
+            <div className="relative rounded-xl overflow-hidden bg-card/50 backdrop-blur-sm border border-white/5">
+              <TabsContent value="applications" className="mt-0">
+                <Card className="bg-transparent border-none shadow-none">
+                  <Table>
+                    <TableHeader className="bg-white/5">
+                      <TableRow>
+                        <TableHead>Candidate</TableHead>
+                        <TableHead>Job Role</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Applied At</TableHead>
+                        <TableHead className="text-right">Workflow</TableHead>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No applications to review.</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
-          </TabsContent>
+                    </TableHeader>
+                    <TableBody>
+                      {isAppsLoading ? (
+                        <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                      ) : applications?.length ? (
+                        applications.map(app => (
+                          <TableRow key={app.id}>
+                            <TableCell className="font-medium">Candidate #{app.candidateId?.slice(0, 5)}</TableCell>
+                            <TableCell className="text-muted-foreground">{app.title}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className={cn(
+                                app.status === 'PENDING_REVIEW' ? 'border-purple-500/30 text-purple-400 bg-purple-500/5' : 
+                                app.status === 'PENDING_SCHEDULE' ? 'border-primary/30 text-primary bg-primary/5' : 
+                                app.status === 'SCHEDULED' ? 'border-accent/30 text-accent bg-accent/5' : 
+                                app.status === 'COMPLETED' ? 'border-blue-500/30 text-blue-400 bg-blue-500/5' :
+                                app.status === 'INTERVIEW_SCHEDULED' ? 'border-green-500/30 text-green-400 bg-green-500/5' :
+                                'border-white/10 text-muted-foreground'
+                              )}>
+                                {app.status?.replace('_', ' ')}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right">
+                              {app.status === 'PENDING_REVIEW' ? (
+                                <Button size="sm" onClick={() => { setSelectedApp(app); setIsReviewOpen(true); }} className="bg-purple-500 text-white font-bold gap-2">
+                                  <FileText className="w-3 h-3" /> Review Resume
+                                </Button>
+                              ) : app.status === 'PENDING_SCHEDULE' ? (
+                                <Button size="sm" onClick={() => allotSlot(app.id)} className="bg-primary text-background font-bold gap-2">
+                                  <CalendarDays className="w-3 h-3" /> Allot Slot
+                                </Button>
+                              ) : app.status === 'COMPLETED' || app.status === 'INTERVIEW_SCHEDULED' ? (
+                                <Button size="sm" variant="outline" onClick={() => router.push(`/interview/${app.id}`)} className="border-primary/20 text-primary gap-2">
+                                  <Eye className="w-3 h-3" /> {app.status === 'COMPLETED' ? 'Review Results' : 'View Interview'}
+                                </Button>
+                              ) : (
+                                <Button variant="ghost" size="sm" disabled>Processed</Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No applications to review.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </TabsContent>
 
-          <TabsContent value="jobs">
-            <Card className="glass border-white/5 overflow-hidden">
-              <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow>
-                    <TableHead>Job Title</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Questions</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isJobsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : jobs?.length ? (
-                    jobs.map(job => (
-                      <TableRow key={job.id}>
-                        <TableCell className="font-bold">{job.title}</TableCell>
-                        <TableCell>
-                          <Badge variant={job.status === 'Published' ? 'default' : 'outline'} className={job.status === 'Published' ? 'bg-green-500/20 text-green-400 border-green-500/30' : ''}>
-                            {job.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{job.location}</TableCell>
-                        <TableCell>{job.selectedQuestionIds?.length || 0} selected</TableCell>
-                        <TableCell className="text-right flex items-center justify-end gap-2">
-                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10" onClick={() => router.push(`/jobs/new?edit=${job.id}`)}>Edit</Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="glass border-white/10">
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This will permanently delete the <strong>{job.title}</strong> recruitment process. This action cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteJob(job.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                                  Delete Job
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
+              <TabsContent value="jobs" className="mt-0">
+                <Card className="bg-transparent border-none shadow-none">
+                  <Table>
+                    <TableHeader className="bg-white/5">
+                      <TableRow>
+                        <TableHead>Job Title</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Location</TableHead>
+                        <TableHead>Questions</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No jobs posted yet.</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
-          </TabsContent>
+                    </TableHeader>
+                    <TableBody>
+                      {isJobsLoading ? (
+                        <TableRow><TableCell colSpan={5} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                      ) : jobs?.length ? (
+                        jobs.map(job => (
+                          <TableRow key={job.id}>
+                            <TableCell className="font-bold">{job.title}</TableCell>
+                            <TableCell>
+                              <Badge variant={job.status === 'Published' ? 'default' : 'outline'} className={job.status === 'Published' ? 'bg-green-500/20 text-green-400 border-green-500/30' : ''}>
+                                {job.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{job.location}</TableCell>
+                            <TableCell>{job.selectedQuestionIds?.length || 0} selected</TableCell>
+                            <TableCell className="text-right flex items-center justify-end gap-2">
+                              <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10" onClick={() => router.push(`/jobs/new?edit=${job.id}`)}>Edit</Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="glass border-white/10">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will permanently delete the <strong>{job.title}</strong> recruitment process. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteJob(job.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                      Delete Job
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No jobs posted yet.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </TabsContent>
 
-          <TabsContent value="candidates">
-            <Card className="glass border-white/5 overflow-hidden">
-              <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow>
-                    <TableHead>Candidate</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isCandidatesLoading ? (
-                    <TableRow><TableCell colSpan={3} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                  ) : candidates?.length ? (
-                    candidates.map(c => (
-                      <TableRow key={c.id}>
-                        <TableCell className="flex items-center gap-3">
-                          <Avatar className="w-8 h-8"><AvatarImage src={`https://picsum.photos/seed/${c.id}/100`} /><AvatarFallback>{c.firstName?.[0] || 'U'}</AvatarFallback></Avatar>
-                          <span className="font-medium">{c.firstName} {c.lastName}</span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{c.email}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" className="hover:text-primary"><Video className="w-4 h-4" /></Button>
-                        </TableCell>
+              <TabsContent value="candidates" className="mt-0">
+                <Card className="bg-transparent border-none shadow-none">
+                  <Table>
+                    <TableHeader className="bg-white/5">
+                      <TableRow>
+                        <TableHead>Candidate</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow><TableCell colSpan={3} className="text-center py-12 text-muted-foreground">No candidates registered yet.</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
-          </TabsContent>
+                    </TableHeader>
+                    <TableBody>
+                      {isCandidatesLoading ? (
+                        <TableRow><TableCell colSpan={3} className="text-center py-12"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                      ) : candidates?.length ? (
+                        candidates.map(c => (
+                          <TableRow key={c.id}>
+                            <TableCell className="flex items-center gap-3">
+                              <Avatar className="w-8 h-8"><AvatarImage src={`https://picsum.photos/seed/${c.id}/100`} /><AvatarFallback>{c.firstName?.[0] || 'U'}</AvatarFallback></Avatar>
+                              <span className="font-medium">{c.firstName} {c.lastName}</span>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{c.email}</TableCell>
+                            <TableCell className="text-right">
+                              <Button variant="ghost" size="icon" className="hover:text-primary"><Video className="w-4 h-4" /></Button>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow><TableCell colSpan={3} className="text-center py-12 text-muted-foreground">No candidates registered yet.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </TabsContent>
 
-          <TabsContent value="analytics">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="glass border-white/5 p-6">
-                <CardHeader className="p-0 mb-6">
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary">Hiring Funnel</CardTitle>
-                </CardHeader>
-                <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={mockChartData}>
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#999', fontSize: 12 }} />
-                      <YAxis hide />
-                      <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333' }} />
-                      <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                        {mockChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+              <TabsContent value="analytics" className="mt-0 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Card className="glass border-white/5 p-6">
+                    <CardHeader className="p-0 mb-6">
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary">Hiring Funnel</CardTitle>
+                    </CardHeader>
+                    <div className="h-[300px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={mockChartData}>
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#999', fontSize: 12 }} />
+                          <YAxis hide />
+                          <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333' }} />
+                          <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                            {mockChartData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </Card>
+                  <Card className="glass border-white/5 p-6 flex flex-col justify-center text-center space-y-4">
+                    <div className="p-4 rounded-full bg-accent/10 w-16 h-16 mx-auto flex items-center justify-center">
+                      <UserCheck className="w-8 h-8 text-accent" />
+                    </div>
+                    <div>
+                      <h3 className="text-2xl font-bold">82%</h3>
+                      <p className="text-sm text-muted-foreground">Application Conversion Rate</p>
+                    </div>
+                    <div className="pt-4 border-t border-white/5 grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-xs text-muted-foreground uppercase">Interviews</p>
+                        <p className="font-bold">24</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground uppercase">Avg Time</p>
+                        <p className="font-bold">4.2 days</p>
+                      </div>
+                    </div>
+                  </Card>
                 </div>
-              </Card>
-              <Card className="glass border-white/5 p-6 flex flex-col justify-center text-center space-y-4">
-                <div className="p-4 rounded-full bg-accent/10 w-16 h-16 mx-auto flex items-center justify-center">
-                  <UserCheck className="w-8 h-8 text-accent" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold">82%</h3>
-                  <p className="text-sm text-muted-foreground">Application Conversion Rate</p>
-                </div>
-                <div className="pt-4 border-t border-white/5 grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase">Interviews</p>
-                    <p className="font-bold">24</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase">Avg Time</p>
-                    <p className="font-bold">4.2 days</p>
-                  </div>
-                </div>
-              </Card>
+              </TabsContent>
             </div>
-          </TabsContent>
+          </div>
         </Tabs>
 
         {/* Resume Review Dialog */}

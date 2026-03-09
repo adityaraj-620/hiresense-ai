@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
@@ -8,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { 
   Code, 
@@ -21,17 +21,15 @@ import {
   Loader2,
   Zap,
   LayoutDashboard,
-  CheckCircle2,
   User,
   Briefcase,
   Brain,
-  MessageSquare,
-  Sparkles,
   Search,
   PlayCircle,
   Clock,
   FileText,
-  Calendar
+  Calendar,
+  Sparkles
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -46,6 +44,7 @@ import { doc, setDoc, updateDoc, collection, query, where } from 'firebase/fires
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
+import { GlowingEffect } from '@/components/ui/glowing-effect';
 
 const mockSkillData = [
   { subject: 'Technical', A: 120, fullMark: 150 },
@@ -329,20 +328,20 @@ export default function CandidateDashboard() {
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                               <Label htmlFor="firstName">First Name</Label>
-                              <Input 
+                              <input 
                                 id="firstName" 
                                 value={editData.firstName} 
                                 onChange={(e) => setEditData({...editData, firstName: e.target.value})}
-                                className="bg-white/5 border-white/10 focus:border-primary/50"
+                                className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                               />
                             </div>
                             <div className="space-y-2">
                               <Label htmlFor="lastName">Last Name</Label>
-                              <Input 
+                              <input 
                                 id="lastName" 
                                 value={editData.lastName} 
                                 onChange={(e) => setEditData({...editData, lastName: e.target.value})}
-                                className="bg-white/5 border-white/10 focus:border-primary/50"
+                                className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                               />
                             </div>
                           </div>
@@ -350,24 +349,24 @@ export default function CandidateDashboard() {
                             <Label htmlFor="github" className="flex items-center gap-2">
                               <Github className="w-4 h-4" /> GitHub URL
                             </Label>
-                            <Input 
+                            <input 
                               id="github" 
                               placeholder="github.com/username"
                               value={editData.githubUrl} 
                               onChange={(e) => setEditData({...editData, githubUrl: e.target.value})}
-                              className="bg-white/5 border-white/10 focus:border-primary/50"
+                              className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="linkedin" className="flex items-center gap-2">
                               <Linkedin className="w-4 h-4" /> LinkedIn URL
                             </Label>
-                            <Input 
+                            <input 
                               id="linkedin" 
                               placeholder="linkedin.com/in/username"
                               value={editData.linkedinUrl} 
                               onChange={(e) => setEditData({...editData, linkedinUrl: e.target.value})}
-                              className="bg-white/5 border-white/10 focus:border-accent/50"
+                              className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
                           </div>
                         </div>
@@ -415,70 +414,85 @@ export default function CandidateDashboard() {
 
               <div className="flex-1 space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <Card 
-                    onClick={() => router.push('/jobs/explore')}
-                    className="glass border-primary/20 bg-primary/10 hover:bg-primary/20 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex flex-col items-center text-center gap-3">
-                        <div className="p-3 rounded-xl bg-primary text-background group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
-                          <Search className="w-6 h-6" />
+                  <div className="relative group">
+                    <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} />
+                    <Card 
+                      onClick={() => router.push('/jobs/explore')}
+                      className="relative h-full glass border-primary/20 bg-primary/10 hover:bg-primary/20 transition-all cursor-pointer shadow-sm overflow-hidden"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col items-center text-center gap-3">
+                          <div className="p-3 rounded-xl bg-primary text-background group-hover:scale-110 transition-transform shadow-lg shadow-primary/20">
+                            <Search className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h3 className="font-headline font-bold">Find Jobs</h3>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Explore Roles</p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-headline font-bold">Find Jobs</h3>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Explore Roles</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="relative group">
+                    <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} />
+                    <Card 
+                      onClick={() => router.push('/interview/live-session')}
+                      className="relative h-full glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer shadow-sm overflow-hidden"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col items-center text-center gap-3">
+                          <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform">
+                            <Video className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h3 className="font-headline font-bold">Live Room</h3>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Join Calls</p>
+                          </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card 
-                    onClick={() => router.push('/interview/live-session')}
-                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex flex-col items-center text-center gap-3">
-                        <div className="p-3 rounded-xl bg-accent/20 text-accent group-hover:scale-110 transition-transform">
-                          <Video className="w-6 h-6" />
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="relative group">
+                    <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} />
+                    <Card 
+                      onClick={() => router.push('/coding-lab')}
+                      className="relative h-full glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer shadow-sm overflow-hidden"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col items-center text-center gap-3">
+                          <div className="p-3 rounded-xl bg-white/5 text-primary group-hover:scale-110 transition-transform">
+                            <Code className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h3 className="font-headline font-bold">Coding Lab</h3>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Practice</p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-headline font-bold">Live Room</h3>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Join Calls</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="relative group">
+                    <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} />
+                    <Card 
+                      onClick={() => router.push('/soft-skills-lab')}
+                      className="relative h-full glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer shadow-sm overflow-hidden"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col items-center text-center gap-3">
+                          <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform">
+                            <Sparkles className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h3 className="font-headline font-bold">Skills Hub</h3>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Soft Skills</p>
+                          </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card 
-                    onClick={() => router.push('/coding-lab')}
-                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex flex-col items-center text-center gap-3">
-                        <div className="p-3 rounded-xl bg-white/5 text-primary group-hover:scale-110 transition-transform">
-                          <Code className="w-6 h-6" />
-                        </div>
-                        <div>
-                          <h3 className="font-headline font-bold">Coding Lab</h3>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Practice</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card 
-                    onClick={() => router.push('/soft-skills-lab')}
-                    className="glass border-white/5 bg-card hover:bg-white/5 transition-all cursor-pointer group hover:scale-[1.02] shadow-sm"
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex flex-col items-center text-center gap-3">
-                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform">
-                          <Sparkles className="w-6 h-6" />
-                        </div>
-                        <div>
-                          <h3 className="font-headline font-bold">Skills Hub</h3>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Soft Skills</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </div>
                 </div>
 
                 <Card className="glass border-white/5 shadow-sm">
@@ -593,12 +607,15 @@ export default function CandidateDashboard() {
           </TabsContent>
 
           <TabsContent value="capabilities">
-            <div className="space-y-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Zap className="w-5 h-5 text-accent" />
-                <h3 className="text-xl font-headline font-bold">Platform Intelligence</h3>
+            <div className="relative p-1">
+              <GlowingEffect spread={60} glow={true} disabled={false} proximity={120} inactiveZone={0.01} borderWidth={3} />
+              <div className="relative space-y-6 bg-card/80 p-8 rounded-[1.25rem] border border-white/5 shadow-2xl backdrop-blur-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <Zap className="w-5 h-5 text-accent" />
+                  <h3 className="text-xl font-headline font-bold">Platform Intelligence</h3>
+                </div>
+                <FeatureGrid />
               </div>
-              <FeatureGrid />
             </div>
           </TabsContent>
         </Tabs>
