@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -19,6 +20,7 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import AnimatedShaderBackground from '@/components/ui/animated-shader-background';
 
 export default function SignupPage() {
   const [role, setRole] = useState<'HR' | 'Candidate'>('Candidate');
@@ -114,7 +116,6 @@ export default function SignupPage() {
       setIsLoading(false);
 
       if (error.code === 'auth/popup-closed-by-user') {
-        // Just stop loading if they closed the popup intentionally
         return;
       }
 
@@ -133,16 +134,15 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/4 -right-20 w-80 h-80 bg-primary/20 rounded-full blur-[100px]" />
-      <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-accent/20 rounded-full blur-[100px]" />
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-black">
+      <AnimatedShaderBackground />
 
-      <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+      <Link href="/" className="absolute top-8 left-8 z-20 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="w-4 h-4" />
         Back to home
       </Link>
 
-      <Card className="w-full max-w-lg glass border-white/10 shadow-2xl">
+      <Card className="w-full max-w-lg glass border-white/10 shadow-2xl relative z-10 animate-float">
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-4">
             <div className="p-3 rounded-2xl bg-gradient-to-br from-primary to-accent">
@@ -187,29 +187,29 @@ export default function SignupPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="John" className="bg-white/5 border-white/10" />
+                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="John" className="bg-white/5 border-white/10 focus:border-primary/50" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" className="bg-white/5 border-white/10" />
+                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" className="bg-white/5 border-white/10 focus:border-primary/50" />
               </div>
             </div>
             
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="john@example.com" className="bg-white/5 border-white/10" />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="john@example.com" className="bg-white/5 border-white/10 focus:border-primary/50" />
             </div>
 
             {role === 'HR' && (
               <div className="space-y-2">
                 <Label htmlFor="company">Company Name</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="TechCorp Inc." className="bg-white/5 border-white/10" />
+                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="TechCorp Inc." className="bg-white/5 border-white/10 focus:border-accent/50" />
               </div>
             )}
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white/5 border-white/10" />
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white/5 border-white/10 focus:border-primary/50" />
             </div>
           </div>
 
@@ -227,7 +227,7 @@ export default function SignupPage() {
               <span className="w-full border-t border-white/10" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">Or sign up with</span>
+              <span className="bg-background/50 px-2 text-muted-foreground">Or sign up with</span>
             </div>
           </div>
 
