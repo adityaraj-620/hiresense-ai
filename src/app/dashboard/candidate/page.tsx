@@ -1,9 +1,8 @@
-
 "use client"
 
 import { useEffect, useState, useRef } from 'react';
 import { Navbar } from '@/components/shared/navbar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -32,8 +31,7 @@ import {
   PlayCircle,
   Clock,
   FileText,
-  Calendar,
-  Share2
+  Calendar
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -48,7 +46,6 @@ import { doc, setDoc, updateDoc, collection, query, where } from 'firebase/fires
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
-import { SocialConnectButtons } from '@/components/ui/social-connect-platform-buttons';
 
 const mockSkillData = [
   { subject: 'Technical', A: 120, fullMark: 150 },
@@ -139,7 +136,7 @@ export default function CandidateDashboard() {
         firstName: editData.firstName,
         lastName: editData.lastName,
         gitHubUrl: editData.githubUrl,
-        linkedInUrl: editData.linkedinUrl,
+        linkedinUrl: editData.linkedinUrl,
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
@@ -589,20 +586,6 @@ export default function CandidateDashboard() {
                         </div>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
-
-                {/* New Premium Social Connect Section */}
-                <Card className="glass border-white/5 shadow-xl bg-card/30">
-                  <CardHeader>
-                    <div className="flex items-center gap-2 text-primary">
-                      <Share2 className="w-5 h-5" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-wider">Enterprise Community Sync</CardTitle>
-                    </div>
-                    <CardDescription className="text-[10px] uppercase font-bold tracking-widest opacity-60">Connect your professional profiles to sync with recruiters.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="pb-8">
-                    <SocialConnectButtons />
                   </CardContent>
                 </Card>
               </div>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState } from 'react';
@@ -35,8 +34,7 @@ import {
   UserCheck,
   XCircle,
   Eye,
-  Trash2,
-  Share2
+  Trash2
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -46,7 +44,6 @@ import { doc, collection, query, where, updateDoc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import { SocialConnectButtons } from '@/components/ui/social-connect-platform-buttons';
 
 const mockChartData = [
   { name: 'Applied', value: 45, color: 'hsl(var(--primary))' },
@@ -256,20 +253,6 @@ export default function HRDashboard() {
                   )}
                 </TableBody>
               </Table>
-            </Card>
-
-            {/* New Premium Social Connect Section for HR */}
-            <Card className="glass border-white/5 shadow-xl bg-card/30">
-              <CardHeader>
-                <div className="flex items-center gap-2 text-accent">
-                  <Share2 className="w-5 h-5" />
-                  <CardTitle className="text-sm font-bold uppercase tracking-wider">Recruiter Branding Hub</CardTitle>
-                </div>
-                <CardDescription className="text-[10px] uppercase font-bold tracking-widest opacity-60">Connect company social platforms to engage with candidates.</CardDescription>
-              </CardHeader>
-              <CardContent className="pb-8">
-                <SocialConnectButtons />
-              </CardContent>
             </Card>
           </TabsContent>
 
