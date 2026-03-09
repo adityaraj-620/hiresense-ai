@@ -152,12 +152,17 @@ export default function HRDashboard() {
   };
 
   const handleDeleteJob = async (jobId: string) => {
-    if (!firestore) return;
+    if (!firestore || !user) return;
     
     try {
       // 1. Find and delete all applications (interviews) associated with this job
-      const appsQuery = query(collection(firestore, 'interviews'), where('jobId', '==', jobId));
-      const appsSnapshot = await getDocs(appsQuery);
+      // We must include the hrId in the query to satisfy the Firestore Security Rules for listing
+      const appsSearchQuery = query(
+        collection(firestore, 'interviews'), 
+        where('jobId', '==', jobId),
+        where('hrId', '==', user.uid)
+      );
+      const appsSnapshot = await getDocs(appsSearchQuery);
       
       appsSnapshot.docs.forEach(appDoc => {
         deleteDocumentNonBlocking(appDoc.ref);
@@ -172,6 +177,7 @@ export default function HRDashboard() {
         description: `Job posting and ${appsSnapshot.docs.length} applications have been deleted.` 
       });
     } catch (e) {
+      console.error("Deletion failed:", e);
       toast({ variant: "destructive", title: "Error", description: "Failed to remove the recruitment process." });
     }
   };
