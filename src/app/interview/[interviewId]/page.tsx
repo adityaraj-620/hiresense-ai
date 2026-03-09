@@ -81,8 +81,8 @@ export default function InterviewPage() {
     );
   }
 
-  // If status is INTERVIEW_SCHEDULED and the time is right, or forced by showLiveRoom
-  if (showLiveRoom || (interview.status === 'INTERVIEW_SCHEDULED' && role === 'Candidate')) {
+  // Live session only shows when explicitly triggered by state
+  if (showLiveRoom) {
      return <InterviewRoom 
       interviewId={interviewId} 
       role={role as 'HR' | 'Candidate'} 

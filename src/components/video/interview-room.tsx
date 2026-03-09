@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +14,8 @@ import {
   MessageSquare, 
   Settings,
   Users,
-  Brain
+  Brain,
+  Loader2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -28,6 +30,7 @@ export function InterviewRoom({ interviewId, onLeave, role }: InterviewRoomProps
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isMicOn, setIsMicOn] = useState(true);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function InterviewRoom({ interviewId, onLeave, role }: InterviewRoomProps
         stream.getTracks().forEach(track => track.stop());
       }
     };
-  }, []);
+  }, [toast]);
 
   const toggleVideo = () => {
     if (videoRef.current?.srcObject) {
@@ -74,6 +77,28 @@ export function InterviewRoom({ interviewId, onLeave, role }: InterviewRoomProps
       setIsMicOn(!isMicOn);
     }
   };
+
+  const handleEndCall = () => {
+    setIsDisconnecting(true);
+    // Explicitly stop tracks before leaving
+    if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+    }
+    // Small delay for UI feedback
+    setTimeout(() => {
+      onLeave();
+    }, 1000);
+  };
+
+  if (isDisconnecting) {
+    return (
+      <div className="fixed inset-0 z-[110] bg-background flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground animate-pulse">Disconnecting Session...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[100] bg-background flex flex-col">
@@ -167,7 +192,7 @@ export function InterviewRoom({ interviewId, onLeave, role }: InterviewRoomProps
             variant="destructive" 
             size="lg" 
             className="rounded-full px-8 h-12 font-bold shadow-lg shadow-destructive/20"
-            onClick={onLeave}
+            onClick={handleEndCall}
           >
             <PhoneOff className="w-5 h-5 mr-2" />
             End Call
