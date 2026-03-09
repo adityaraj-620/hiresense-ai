@@ -41,7 +41,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase, useFirestore, useCollection } from '@/firebase';
-import { doc, collection, query, where, updateDoc } from 'firebase/firestore';
+import { doc, collection, query, where, updateDoc, getDocs } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
@@ -151,11 +151,29 @@ export default function HRDashboard() {
     }
   };
 
-  const handleDeleteJob = (jobId: string) => {
+  const handleDeleteJob = async (jobId: string) => {
     if (!firestore) return;
-    const jobRef = doc(firestore, 'jobs', jobId);
-    deleteDocumentNonBlocking(jobRef);
-    toast({ title: "Job Deleted", description: "The recruitment process has been removed." });
+    
+    try {
+      // 1. Find and delete all applications (interviews) associated with this job
+      const appsQuery = query(collection(firestore, 'interviews'), where('jobId', '==', jobId));
+      const appsSnapshot = await getDocs(appsQuery);
+      
+      appsSnapshot.docs.forEach(appDoc => {
+        deleteDocumentNonBlocking(appDoc.ref);
+      });
+
+      // 2. Delete the job posting itself
+      const jobRef = doc(firestore, 'jobs', jobId);
+      deleteDocumentNonBlocking(jobRef);
+      
+      toast({ 
+        title: "Recruitment Removed", 
+        description: `Job posting and ${appsSnapshot.docs.length} applications have been deleted.` 
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to remove the recruitment process." });
+    }
   };
 
   if (isUserLoading || isDataLoading || !user || !userData) {
@@ -299,13 +317,13 @@ export default function HRDashboard() {
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      This will permanently delete the <strong>{job.title}</strong> recruitment process. This action cannot be undone.
+                                      This will permanently delete the <strong>{job.title}</strong> recruitment process and ALL associated candidate applications. Candidates will no longer see this in their hubs.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
                                     <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
                                     <AlertDialogAction onClick={() => handleDeleteJob(job.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                                      Delete Job
+                                      Delete Everything
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
