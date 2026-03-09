@@ -32,7 +32,8 @@ import {
   PlayCircle,
   Clock,
   FileText,
-  Calendar
+  Calendar,
+  Share2
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -47,6 +48,7 @@ import { doc, setDoc, updateDoc, collection, query, where } from 'firebase/fires
 import { FeatureGrid } from '@/components/shared/feature-grid';
 import { useToast } from '@/hooks/use-toast';
 import { parseResume } from '@/ai/flows/automated-resume-parsing';
+import { SocialConnectButtons } from '@/components/ui/social-connect-platform-buttons';
 
 const mockSkillData = [
   { subject: 'Technical', A: 120, fullMark: 150 },
@@ -587,6 +589,20 @@ export default function CandidateDashboard() {
                         </div>
                       )}
                     </div>
+                  </CardContent>
+                </Card>
+
+                {/* New Premium Social Connect Section */}
+                <Card className="glass border-white/5 shadow-xl bg-card/30">
+                  <CardHeader>
+                    <div className="flex items-center gap-2 text-primary">
+                      <Share2 className="w-5 h-5" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-wider">Enterprise Community Sync</CardTitle>
+                    </div>
+                    <CardDescription className="text-[10px] uppercase font-bold tracking-widest opacity-60">Connect your professional profiles to sync with recruiters.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pb-8">
+                    <SocialConnectButtons />
                   </CardContent>
                 </Card>
               </div>
