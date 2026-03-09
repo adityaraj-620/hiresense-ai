@@ -31,7 +31,8 @@ import {
   Search,
   PlayCircle,
   Clock,
-  FileText
+  FileText,
+  Calendar
 } from 'lucide-react';
 import { 
   ResponsiveContainer,
@@ -151,39 +152,39 @@ export default function CandidateDashboard() {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user || !candidateProfileRef) return;
+    if (file) {
+      setIsUploading(true);
+      toast({ title: "Uploading Resume", description: "HireSense AI is analyzing your skills..." });
 
-    setIsUploading(true);
-    toast({ title: "Uploading Resume", description: "HireSense AI is analyzing your skills..." });
+      try {
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+          const base64 = event.target?.result as string;
+          try {
+            const result = await parseResume({ resumeDataUri: base64 });
+            
+            await updateDoc(candidateProfileRef!, {
+              skills: result.skills,
+              experience: result.experience,
+              education: result.education,
+              updatedAt: new Date().toISOString()
+            });
 
-    try {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64 = event.target?.result as string;
-        try {
-          const result = await parseResume({ resumeDataUri: base64 });
-          
-          await updateDoc(candidateProfileRef, {
-            skills: result.skills,
-            experience: result.experience,
-            education: result.education,
-            updatedAt: new Date().toISOString()
-          });
-
-          toast({ 
-            title: "Analysis Complete", 
-            description: `Extracted ${result.skills.length} skills from your resume.` 
-          });
-        } catch (err) {
-          toast({ variant: "destructive", title: "AI Analysis Failed", description: "We couldn't process this file automatically." });
-        }
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "There was an error reading your file." });
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+            toast({ 
+              title: "Analysis Complete", 
+              description: `Extracted ${result.skills.length} skills from your resume.` 
+            });
+          } catch (err) {
+            toast({ variant: "destructive", title: "AI Analysis Failed", description: "We couldn't process this file automatically." });
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (error) {
+        toast({ variant: "destructive", title: "Upload Failed", description: "There was an error reading your file." });
+      } finally {
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -199,6 +200,8 @@ export default function CandidateDashboard() {
   const handleStartTest = (item: any) => {
     if (item.status === 'SCHEDULED') {
       router.push(`/coding-lab?jobId=${item.jobId}&appId=${item.id}`);
+    } else if (item.status === 'INTERVIEW_SCHEDULED') {
+      router.push(`/interview/${item.id}`);
     } else if (item.status === 'PENDING_SCHEDULE') {
       toast({ title: "Waiting for Slot", description: "HR has approved your resume. They will allot a time slot for your test soon." });
     } else if (item.status === 'PENDING_REVIEW') {
@@ -512,8 +515,28 @@ export default function CandidateDashboard() {
                             <div className="flex items-center gap-6">
                               <div className="hidden md:block text-right">
                                 {item.status === 'SCHEDULED' ? (
-                                  <div className="flex items-center gap-2 text-primary font-bold text-xs">
-                                    <Clock className="w-3 h-3" /> Slot Allotted
+                                  <div className="flex flex-col items-end">
+                                    <div className="flex items-center gap-2 text-primary font-bold text-xs">
+                                      <Clock className="w-3 h-3" /> Technical Test
+                                    </div>
+                                    {item.date && (
+                                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-1 font-medium">
+                                        <Calendar className="w-2.5 h-2.5" />
+                                        {new Date(item.date).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : item.status === 'INTERVIEW_SCHEDULED' ? (
+                                  <div className="flex flex-col items-end">
+                                    <div className="flex items-center gap-2 text-accent font-bold text-xs">
+                                      <Video className="w-3 h-3" /> Live Interview
+                                    </div>
+                                    {item.date && (
+                                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-1 font-medium">
+                                        <Calendar className="w-2.5 h-2.5" />
+                                        {new Date(item.date).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                      </div>
+                                    )}
                                   </div>
                                 ) : item.status === 'PENDING_SCHEDULE' ? (
                                   <div className="text-primary text-xs font-bold flex items-center gap-2">
@@ -531,14 +554,19 @@ export default function CandidateDashboard() {
                                 "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
                                 item.status === 'COMPLETED' && "bg-green-400/10 text-green-400 border border-green-500/20",
                                 item.status === 'SCHEDULED' && "bg-primary/20 text-primary border border-primary/30 animate-pulse",
+                                item.status === 'INTERVIEW_SCHEDULED' && "bg-accent/20 text-accent border border-accent/30 animate-pulse",
                                 item.status === 'PENDING_SCHEDULE' && "bg-primary/10 text-primary border border-primary/20",
                                 item.status === 'PENDING_REVIEW' && "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                               )}>
-                                {item.status === 'SCHEDULED' ? 'READY' : item.status?.replace('_', ' ') || 'PENDING'}
+                                {item.status === 'SCHEDULED' ? 'TEST READY' : item.status === 'INTERVIEW_SCHEDULED' ? 'LIVE NOW' : item.status?.replace('_', ' ') || 'PENDING'}
                               </div>
                               {item.status === 'SCHEDULED' ? (
                                 <Button size="sm" className="bg-primary text-background font-bold gap-2 group-hover:scale-105 transition-transform">
                                   <PlayCircle className="w-4 h-4" /> Start Test
+                                </Button>
+                              ) : item.status === 'INTERVIEW_SCHEDULED' ? (
+                                <Button size="sm" className="bg-accent text-background font-bold gap-2 group-hover:scale-105 transition-transform">
+                                  <Video className="w-4 h-4" /> Join Call
                                 </Button>
                               ) : (
                                 <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
